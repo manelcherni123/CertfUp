@@ -1,11 +1,11 @@
-from django.db.models import Count
+from django.db.models import Count, OuterRef, Subquery
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdminRole
 
-from .models import MockExam
+from .models import MockExam, Question
 from .serializers import (
     MockExamDetailSerializer,
     MockExamListSerializer,
@@ -19,9 +19,18 @@ class MockExamViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "delete", "head", "options"]
 
     def get_queryset(self):
+        # Correlated subquery instead of annotate(Count) + select_related:
+        # Oracle cannot GROUP BY on a joined NCLOB column (certification descr.).
+        nb_questions = (
+            Question.objects.filter(exam=OuterRef("pk"))
+            .order_by()
+            .values("exam")
+            .annotate(total=Count("id"))
+            .values("total")
+        )
         return (
             MockExam.objects.select_related("certification")
-            .annotate(nb_questions=Count("questions"))
+            .annotate(nb_questions=Subquery(nb_questions))
             .order_by("id")
         )
 
@@ -47,7 +56,8 @@ class MockExamViewSet(viewsets.ModelViewSet):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data)
         serializer.is_valid(raise_exception=True)
-        exam = serializer.save()
+        serializer.save()
+        exam = self.get_queryset().get(pk=instance.pk)
         return Response(
             MockExamDetailSerializer(
                 exam, context=self.get_serializer_context()

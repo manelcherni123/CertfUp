@@ -80,7 +80,11 @@ class RefreshView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         serializer = TokenRefreshSerializer(data=request.data)
-        if not serializer.is_valid():
+        try:
+            valid = serializer.is_valid()
+        except TokenError:
+            valid = False
+        if not valid:
             return Response(
                 {"detail": "Jeton de rafraîchissement invalide ou expiré."},
                 status=status.HTTP_401_UNAUTHORIZED,
