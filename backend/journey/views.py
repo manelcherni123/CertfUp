@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from accounts.permissions import IsStudentRole
 from catalog.models import Certification
 
-from .models import JourneyItem
+from .models import JourneyItem, STATUTS
 from .serializers import JourneyItemSerializer
 
 
@@ -56,3 +56,32 @@ class MonParcoursView(APIView):
         )
         serializer = JourneyItemSerializer(item, context={"request": request})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def _get_own_item(self, request, pk):
+        try:
+            return request.user.journey_items.get(pk=pk)
+        except (JourneyItem.DoesNotExist, ValueError, TypeError):
+            return None
+
+    def patch(self, request, pk):
+        item = self._get_own_item(request, pk)
+        if item is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        statut = request.data.get("statut")
+        if statut not in [code for code, _label in STATUTS]:
+            return Response(
+                {"detail": "Statut invalide. Valeurs possibles : en_cours, "
+                           "obtenue, abandonnee."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        item.statut = statut
+        item.save()
+        serializer = JourneyItemSerializer(item, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, pk):
+        item = self._get_own_item(request, pk)
+        if item is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

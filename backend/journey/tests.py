@@ -65,3 +65,62 @@ def test_list_returns_only_own_items(api, student, make_certification, admin):
     assert response.status_code == 200
     assert len(response.data) == 1
     assert response.data[0]["certification"]["id"] == own.id
+
+
+def test_patch_statut_ok(api, student, certification):
+    item = JourneyItem.objects.create(student=student, certification=certification)
+    api.force_authenticate(user=student)
+    response = api.patch(f"{URL}{item.id}/", {"statut": "obtenue"}, format="json")
+    assert response.status_code == 200
+    assert response.data["statut"] == "obtenue"
+    assert response.data["statut_label"] == "Obtenue"
+
+
+def test_patch_invalid_statut(api, student, certification):
+    item = JourneyItem.objects.create(student=student, certification=certification)
+    api.force_authenticate(user=student)
+    response = api.patch(f"{URL}{item.id}/", {"statut": "en_attente"}, format="json")
+    assert response.status_code == 400
+    assert "Statut invalide" in response.data["detail"]
+
+
+def test_patch_other_student_item_returns_404(api, student, make_certification):
+    other = student.__class__.objects.create_user(
+        email="tiers@certiup.tn",
+        password="MotDePasse123!",
+        first_name="Tiers",
+        last_name="Etudiant",
+        niveau_etude="ing1",
+        filiere="genie_logiciel",
+    )
+    item = JourneyItem.objects.create(
+        student=other, certification=make_certification()
+    )
+    api.force_authenticate(user=student)
+    response = api.patch(f"{URL}{item.id}/", {"statut": "abandonnee"}, format="json")
+    assert response.status_code == 404
+
+
+def test_delete_item_ok(api, student, certification):
+    item = JourneyItem.objects.create(student=student, certification=certification)
+    api.force_authenticate(user=student)
+    response = api.delete(f"{URL}{item.id}/")
+    assert response.status_code == 204
+    assert not JourneyItem.objects.filter(pk=item.pk).exists()
+
+
+def test_delete_other_student_item_returns_404(api, student, make_certification):
+    other = student.__class__.objects.create_user(
+        email="tiers2@certiup.tn",
+        password="MotDePasse123!",
+        first_name="Tiers",
+        last_name="Deux",
+        niveau_etude="ing1",
+        filiere="telecom",
+    )
+    item = JourneyItem.objects.create(
+        student=other, certification=make_certification()
+    )
+    api.force_authenticate(user=student)
+    response = api.delete(f"{URL}{item.id}/")
+    assert response.status_code == 404
