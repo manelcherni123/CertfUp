@@ -1,0 +1,24 @@
+.auth-wrap {
+  max-width: 640px;
+  margin: 2rem auto;
+}
+
+.auth-card {
+  padding: 2rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+.auth-alt {
+  margin-top: 1.2rem;
+  text-align: center;
+}
+
+button[type='submit'] {
+  width: 100%;
+  justify-content: center;
+}

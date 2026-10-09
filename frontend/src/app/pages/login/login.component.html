@@ -1,0 +1,36 @@
+<div class="auth-wrap">
+  <div class="surface auth-card">
+    <h1>Connexion</h1>
+    <p class="muted">Accédez à votre parcours de certifications.</p>
+
+    @if (error) {
+      <div class="alert alert-error">{{ error }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label for="email">Email académique</label>
+        <input id="email" type="email" formControlName="email" placeholder="prenom.nom@etu.tekuptn.tn" />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <small class="muted">Un email valide est requis.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" formControlName="password" placeholder="••••••••" />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <small class="muted">Le mot de passe est requis.</small>
+        }
+      </div>
+
+      <button class="btn btn-primary" type="submit" [disabled]="loading">
+        {{ loading ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
+
+    <p class="muted auth-alt">
+      Pas encore de compte ? <a routerLink="/register">S'inscrire</a>
+    </p>
+  </div>
+</div>

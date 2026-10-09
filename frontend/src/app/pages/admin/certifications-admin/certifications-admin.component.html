@@ -1,0 +1,188 @@
+<div class="head">
+  <div>
+    <h1>Gestion des certifications</h1>
+    <p class="muted">Créez, modifiez et activez les certifications du catalogue.</p>
+  </div>
+  <button class="btn btn-primary" (click)="openCreate()">+ Nouvelle certification</button>
+</div>
+
+@if (message) {
+  <div class="alert alert-info">{{ message }}</div>
+}
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+@if (editorOpen) {
+  <div class="surface editor">
+    <h2>{{ draft.id ? 'Modifier la certification' : 'Nouvelle certification' }}</h2>
+
+    @if (formError) {
+      <div class="alert alert-error">{{ formError }}</div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Code</label>
+        <input [(ngModel)]="draft.code" placeholder="Ex. AZ-900" />
+      </div>
+      <div class="field">
+        <label>Fournisseur</label>
+        <input [(ngModel)]="draft.fournisseur" placeholder="Ex. Microsoft" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Nom</label>
+      <input [(ngModel)]="draft.nom" placeholder="Nom complet de la certification" />
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Domaine</label>
+        <select [(ngModel)]="draft.domaine">
+          <option value="" disabled>Choisir…</option>
+          @for (d of domaines; track d.code) {
+            <option [value]="d.code">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label>Niveau</label>
+        <select [(ngModel)]="draft.niveau">
+          <option value="" disabled>Choisir…</option>
+          @for (n of niveaux; track n.code) {
+            <option [value]="n.code">{{ n.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Description</label>
+      <textarea rows="3" [(ngModel)]="draft.description"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Compétences (une par ligne)</label>
+      <textarea rows="4" [(ngModel)]="draft.competences" placeholder="- Compétence 1&#10;- Compétence 2"></textarea>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Prérequis (une par ligne)</label>
+        <textarea rows="3" [(ngModel)]="draft.prerequis"></textarea>
+      </div>
+      <div class="field">
+        <label>Débouchés (une par ligne)</label>
+        <textarea rows="3" [(ngModel)]="draft.debouches"></textarea>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>Heures de préparation</label>
+        <input type="number" min="1" max="1000" [(ngModel)]="draft.duree_preparation_heures" />
+      </div>
+      <div class="field">
+        <label>Durée de l'examen (min)</label>
+        <input type="number" min="1" [(ngModel)]="draft.duree_examen_minutes" />
+      </div>
+      <div class="field">
+        <label>Prix</label>
+        <div class="price-input">
+          <input type="number" min="0" step="0.01" [(ngModel)]="draft.prix" />
+          <select [(ngModel)]="draft.devise">
+            <option>TND</option>
+            <option>EUR</option>
+            <option>USD</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="checks">
+      <label>
+        <input type="checkbox" [(ngModel)]="draft.incluse_bourse" />
+        Incluse dans la bourse d'études
+      </label>
+      <label>
+        <input type="checkbox" [(ngModel)]="draft.est_active" />
+        Active (visible par les étudiants)
+      </label>
+    </div>
+
+    <div class="editor-actions">
+      <button class="btn btn-ghost" (click)="closeEditor()">Annuler</button>
+      <button class="btn btn-primary" (click)="submit()" [disabled]="saving">
+        {{ saving ? 'Enregistrement…' : draft.id ? 'Enregistrer' : 'Créer' }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (loading) {
+  <div class="spinner"></div>
+} @else {
+  <div class="table-wrap surface">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th>Domaine</th>
+          <th>Niveau</th>
+          <th>Préparation</th>
+          <th>Prix</th>
+          <th>Bourse</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cert of certifications; track cert.id) {
+          <tr [class.row-inactive]="!cert.est_active">
+            <td><span class="badge badge-primary">{{ cert.code }}</span></td>
+            <td>
+              <strong>{{ cert.nom }}</strong>
+              <div class="muted">{{ cert.fournisseur }}</div>
+            </td>
+            <td>{{ cert.domaine_label }}</td>
+            <td>{{ cert.niveau_label }}</td>
+            <td>{{ formatHeures(cert.duree_preparation_heures) }}</td>
+            <td>{{ formatPrice(cert.prix, cert.devise) }}</td>
+            <td>
+              @if (cert.incluse_bourse) {
+                <span class="badge badge-teal">Oui</span>
+              } @else {
+                <span class="badge badge-gray">Non</span>
+              }
+            </td>
+            <td>
+              @if (cert.est_active) {
+                <span class="badge badge-success">Active</span>
+              } @else {
+                <span class="badge badge-danger">Inactive</span>
+              }
+            </td>
+            <td class="actions">
+              <button class="btn btn-ghost btn-sm" (click)="openEdit(cert)">Modifier</button>
+              <button
+                class="btn btn-danger btn-sm"
+                (click)="toggleActivation(cert)"
+              >
+                {{ cert.est_active ? 'Désactiver' : 'Activer' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (nextUrl) {
+      <div class="more">
+        <button class="btn btn-ghost" (click)="loadMore()">Afficher plus</button>
+      </div>
+    }
+  </div>
+}

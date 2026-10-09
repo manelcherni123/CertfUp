@@ -1,0 +1,102 @@
+<div class="auth-wrap">
+  <div class="surface auth-card">
+    <h1>Créer un compte</h1>
+    <p class="muted">Inscription réservée aux étudiants de TEK-UP.</p>
+
+    @if (error) {
+      <div class="alert alert-error">{{ error }}</div>
+    }
+    @if (success) {
+      <div class="alert alert-success">
+        Compte créé avec succès ! Vous pouvez maintenant vous connecter.
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="grid-2">
+        <div class="field">
+          <label for="first_name">Prénom</label>
+          <input id="first_name" type="text" formControlName="first_name" />
+        </div>
+        <div class="field">
+          <label for="last_name">Nom</label>
+          <input id="last_name" type="text" formControlName="last_name" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">Email académique (@etu.tekuptn.tn)</label>
+        <input id="email" type="email" formControlName="email" placeholder="prenom.nom@etu.tekuptn.tn" />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <small class="muted">Un email valide est requis.</small>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" formControlName="password" />
+        </div>
+        <div class="field">
+          <label for="password_confirm">Confirmation</label>
+          <input id="password_confirm" type="password" formControlName="password_confirm" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="niveau_etude">Niveau d'études</label>
+          <select id="niveau_etude" formControlName="niveau_etude">
+            <option value="" disabled>Choisir…</option>
+            @for (n of niveauxEtude; track n.code) {
+              <option [value]="n.code">{{ n.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="filiere">Filière</label>
+          <select id="filiere" formControlName="filiere">
+            <option value="" disabled>Choisir…</option>
+            @for (f of filieres; track f.code) {
+              <option [value]="f.code">{{ f.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Centres d'intérêt (10 max.)</label>
+        <div class="checkbox-list">
+          @for (d of domaines; track d.code) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="(form.controls.centres_interet.value ?? []).includes(d.code)"
+                (change)="toggleInteret(d.code)"
+              />
+              <span>{{ d.label }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="objectifs_carriere">Objectifs de carrière (optionnel)</label>
+        <textarea
+          id="objectifs_carriere"
+          formControlName="objectifs_carriere"
+          rows="2"
+          placeholder="Ex. devenir data scientist"
+        ></textarea>
+      </div>
+
+      <button class="btn btn-primary" type="submit" [disabled]="loading">
+        {{ loading ? 'Inscription…' : "S'inscrire" }}
+      </button>
+    </form>
+
+    <p class="muted auth-alt">
+      Déjà un compte ? <a routerLink="/login">Se connecter</a>
+    </p>
+  </div>
+</div>

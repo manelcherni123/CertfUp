@@ -1,0 +1,34 @@
+<header class="navbar">
+  <div class="navbar-inner">
+    <a routerLink="/" class="brand">
+      <span class="brand-logo">CU</span>
+      <span>CertiUp</span>
+    </a>
+    @if (auth.isAuthenticated()) {
+      <nav class="links">
+        <a routerLink="/catalog" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          Catalogue
+        </a>
+        @if (auth.currentUser()?.role === 'student') {
+          <a routerLink="/parcours" routerLinkActive="active">Mon parcours</a>
+        }
+        @if (auth.currentUser()?.role === 'admin') {
+          <a routerLink="/admin/certifications" routerLinkActive="active">Certifications</a>
+          <a routerLink="/admin/examens-blancs" routerLinkActive="active">Examens blancs</a>
+        }
+      </nav>
+      <div class="account">
+        <span class="account-name">
+          {{ auth.currentUser()?.first_name }}&nbsp;{{ auth.currentUser()?.last_name }}
+        </span>
+        <span class="badge badge-gray">{{ auth.currentUser()?.role === 'admin' ? 'Admin' : 'Étudiant' }}</span>
+        <button class="btn btn-ghost btn-sm" (click)="logout()">Se déconnecter</button>
+      </div>
+    } @else {
+      <div class="account">
+        <a class="btn btn-ghost btn-sm" routerLink="/login">Se connecter</a>
+        <a class="btn btn-primary btn-sm" routerLink="/register">S'inscrire</a>
+      </div>
+    }
+  </div>
+</header>

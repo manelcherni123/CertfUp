@@ -1,0 +1,108 @@
+<div class="catalog-head">
+  <div>
+    <h1>Catalogue des certifications</h1>
+    <p class="muted">
+      Découvrez les certifications disponibles pour les étudiants TEK-UP et
+      construisez votre parcours.
+    </p>
+  </div>
+</div>
+
+@if (message) {
+  <div class="alert alert-info">{{ message }}</div>
+}
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+<div class="filters surface">
+  <input
+    class="search-input"
+    type="search"
+    placeholder="Rechercher une certification…"
+    [value]="search"
+    (input)="onSearchChange($any($event.target).value)"
+  />
+  <select [(ngModel)]="domaine" (ngModelChange)="onFilterChange()">
+    <option value="">Tous les domaines</option>
+    @for (d of domaines; track d.code) {
+      <option [value]="d.code">{{ d.label }}</option>
+    }
+  </select>
+  <select [(ngModel)]="niveau" (ngModelChange)="onFilterChange()">
+    <option value="">Tous les niveaux</option>
+    @for (n of niveaux; track n.code) {
+      <option [value]="n.code">{{ n.label }}</option>
+    }
+  </select>
+</div>
+
+@if (loading) {
+  <div class="spinner"></div>
+} @else {
+  @if (certifications.length === 0) {
+    <div class="surface empty-state">
+      Aucune certification ne correspond à vos critères.
+    </div>
+  } @else {
+    <div class="cards">
+      @for (cert of certifications; track cert.id) {
+        <article class="surface card">
+          <div class="card-top">
+            <span class="badge badge-primary">{{ cert.code }}</span>
+            <div class="badges">
+              @if (cert.incluse_bourse) {
+                <span class="badge badge-teal">Incluse dans la bourse</span>
+              } @else {
+                <span class="badge badge-gray">Hors bourse</span>
+              }
+              @if (cert.a_examen_blanc) {
+                <span class="badge badge-warning">Examen blanc</span>
+              }
+            </div>
+          </div>
+
+          <a class="card-title" [routerLink]="['/certifications', cert.id]">
+            {{ cert.nom }}
+          </a>
+          <p class="muted provider">{{ cert.fournisseur }}</p>
+
+          <div class="tags">
+            <span class="badge badge-gray">{{ cert.domaine_label }}</span>
+            <span class="badge badge-gray">Niveau {{ cert.niveau_label }}</span>
+          </div>
+
+          <div class="card-meta">
+            <span class="muted">
+              Préparation : <strong>{{ formatHeures(cert.duree_preparation_heures) }}</strong>
+            </span>
+            <span class="price">{{ formatPrice(cert.prix, cert.devise) }}</span>
+          </div>
+
+          <div class="card-foot">
+            @if (cert.dans_mon_parcours) {
+              <a class="btn btn-ghost btn-sm" [routerLink]="['/parcours']">
+                Dans votre parcours
+              </a>
+            } @else if (auth.currentUser()?.role === 'student') {
+              <button class="btn btn-primary btn-sm" (click)="addToParcours(cert)">
+                Ajouter au parcours
+              </button>
+            }
+            <a class="muted detail-link" [routerLink]="['/certifications', cert.id]">
+              Détails →
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (nextUrl) {
+      <div class="more">
+        <button class="btn btn-ghost" (click)="loadMore()" [disabled]="loadingMore">
+          {{ loadingMore ? 'Chargement…' : 'Afficher plus' }}
+        </button>
+      </div>
+    }
+  }
+}
