@@ -1,6 +1,6 @@
 """Seed the database with real demo data for CertiUp.
 
-Non idempotente : on peut l'exécuter plusieurs fois sans créer de doublons.
+Idempotente : on peut l'exécuter plusieurs fois sans créer de doublons.
 Activé uniquement : python manage.py seed_demo
 """
 

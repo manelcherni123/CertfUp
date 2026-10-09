@@ -14,7 +14,7 @@ export interface CertificationFilters {
   search?: string;
   domaine?: string;
   niveau?: string;
-  est_actif?: boolean;
+  statut?: 'actif' | 'inactif';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,15 +35,13 @@ export class CatalogService {
     if (filters.search) params = params.set('search', filters.search);
     if (filters.domaine) params = params.set('domaine', filters.domaine);
     if (filters.niveau) params = params.set('niveau', filters.niveau);
-    if (filters.est_actif !== undefined) {
-      params = params.set('est_actif', String(filters.est_actif));
-    }
+    if (filters.statut) params = params.set('statut', filters.statut);
     if (pageSize) params = params.set('page_size', String(pageSize));
     return this.http.get<Paginated<CertificationSummary>>(this.base, { params });
   }
 
   listAllActive(): Observable<Paginated<CertificationSummary>> {
-    return this.list({ est_actif: true }, undefined, 100);
+    return this.list({ statut: 'actif' }, undefined, 100);
   }
 
   detail(id: number): Observable<CertificationDetail> {
@@ -67,6 +65,6 @@ export class CatalogService {
   }
 
   allForAdmin(): Observable<Paginated<CertificationSummary>> {
-    return this.list({ est_actif: false });
+    return this.list({}, undefined, 100);
   }
 }

@@ -24,6 +24,7 @@ def _tokens_for_user(user):
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    serializer_class = RegisterSerializer
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -41,6 +42,7 @@ class LoginView(APIView):
     authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"
+    serializer_class = LoginSerializer
 
     def post(self, request):
         from django.contrib.auth import authenticate
@@ -72,6 +74,7 @@ class LoginView(APIView):
 class RefreshView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    serializer_class = TokenRefreshSerializer
 
     def post(self, request):
         if not request.data.get("refresh"):
@@ -94,6 +97,7 @@ class RefreshView(APIView):
 
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = TokenRefreshSerializer
 
     def post(self, request):
         token = request.data.get("refresh")
@@ -114,6 +118,7 @@ class LogoutView(APIView):
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = UserReadSerializer
 
     def get(self, request):
         return Response(UserReadSerializer(request.user).data)
@@ -129,6 +134,7 @@ class MeView(APIView):
 
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = ChangePasswordSerializer
 
     def post(self, request):
         serializer = ChangePasswordSerializer(

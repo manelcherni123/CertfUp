@@ -12,6 +12,7 @@ from .serializers import JourneyItemSerializer
 
 class MonParcoursView(APIView):
     permission_classes = [IsAuthenticated, IsStudentRole]
+    serializer_class = JourneyItemSerializer
 
     def get(self, request):
         items = JourneyItem.objects.filter(student=request.user).select_related(
@@ -56,6 +57,11 @@ class MonParcoursView(APIView):
         )
         serializer = JourneyItemSerializer(item, context={"request": request})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class MonParcoursItemView(APIView):
+    permission_classes = [IsAuthenticated, IsStudentRole]
+    serializer_class = JourneyItemSerializer
 
     def _get_own_item(self, request, pk):
         try:
