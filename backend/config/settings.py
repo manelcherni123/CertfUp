@@ -72,22 +72,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-ORACLE_HOST = env("ORACLE_HOST", default="localhost")
-ORACLE_PORT = env("ORACLE_PORT", default="1521")
-ORACLE_SERVICE = env("ORACLE_SERVICE", default="XEPDB1")
-
+# SQLite keeps local development and the test suite completely self-contained:
+# no database server or container to install.
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.oracle",
-        # Django's Oracle backend builds a SID-based DSN when HOST/PORT are set,
-        # which fails for a pluggable database (service name) connection. We
-        # therefore pass a full Easy Connect string through NAME and leave
-        # HOST/PORT empty.
-        "NAME": f"{ORACLE_HOST}:{ORACLE_PORT}/{ORACLE_SERVICE}",
-        "USER": env("APP_USER", default="certiup"),
-        "PASSWORD": env("APP_USER_PASSWORD", default=""),
-        "HOST": "",
-        "PORT": "",
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
 }
 
@@ -161,7 +151,7 @@ SIMPLE_JWT = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "CertiUp API",
-    "DESCRIPTION": "API de la plateforme CertiUp (TEK-UP University).",
+    "DESCRIPTION": "API de la plateforme CertiUp.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,

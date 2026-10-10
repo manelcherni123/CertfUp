@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 
 import { ExamService } from '../../../services/exam.service';
 import { CatalogService } from '../../../services/catalog.service';
@@ -65,18 +66,18 @@ function emptyExam(): ExamDraft {
   templateUrl: './exams-admin.component.html',
 })
 export class ExamsAdminComponent implements OnInit {
-  exams: MockExamSummary[] = [];
-  certifications: CertificationSummary[] = [];
-  loading = true;
-  error = '';
-  message = '';
+  readonly exams = signal<MockExamSummary[]>([]);
+  readonly certifications = signal<CertificationSummary[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly message = signal('');
 
-  editorOpen = false;
-  saving = false;
-  formError = '';
-  draft: ExamDraft = emptyExam();
+  readonly editorOpen = signal(false);
+  readonly saving = signal(false);
+  readonly formError = signal('');
+  readonly draft = signal<ExamDraft>(emptyExam());
 
-  protected nextUrl: string | null = null;
+  protected readonly nextUrl = signal<string | null>(null);
 
   constructor(
     private readonly examService: ExamService,
@@ -84,82 +85,100 @@ export class ExamsAdminComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.examService.list().subscribe({
-      next: (page) => {
-        this.exams = page.results;
-        this.nextUrl = page.next;
-        this.loading = false;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading = false;
-        this.error = firstErrorMessage(err, 'Impossible de charger les examens blancs.');
-      },
-    });
-    this.catalog.listAllActive().subscribe({
-      next: (page) => {
-        this.certifications = page.results;
-      },
-      error: () => undefined,
-    });
+    this.examService
+      .list()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (page) => {
+          this.exams.set(page.results);
+          this.nextUrl.set(page.next);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(firstErrorMessage(err, 'Impossible de charger les examens blancs.'));
+        },
+      });
+    this.catalog
+      .listAllActive()
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (page) => {
+          this.certifications.set(page.results);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.message.set(firstErrorMessage(err, 'Impossible de charger la liste des certifications.'));
+        },
+      });
   }
 
   loadMore(): void {
-    if (!this.nextUrl) return;
-    this.examService.list(this.nextUrl).subscribe({
-      next: (page) => {
-        this.exams = [...this.exams, ...page.results];
-        this.nextUrl = page.next;
-      },
-      error: () => undefined,
-    });
+    if (!this.nextUrl()) return;
+    this.examService
+      .list(this.nextUrl() as string)
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (page) => {
+          this.exams.set([...this.exams(), ...page.results]);
+          this.nextUrl.set(page.next);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(firstErrorMessage(err, 'Impossible de charger plus d’examens blancs.'));
+        },
+      });
   }
 
   openCreate(): void {
-    this.draft = emptyExam();
-    this.editorOpen = true;
-    this.formError = '';
+    this.draft.set(emptyExam());
+    this.editorOpen.set(true);
+    this.formError.set('');
   }
 
   openEdit(exam: MockExamSummary): void {
-    this.formError = '';
-    this.examService.detail(exam.id).subscribe({
-      next: (detail) => {
-        this.draft = {
-          id: detail.id,
-          certification_id: detail.certification.id,
-          titre: detail.titre,
-          duree_minutes: detail.duree_minutes,
-          note_reussite: detail.note_reussite,
-          questions: detail.questions.map((q) => ({
-            texte: q.texte,
-            theme: q.theme,
-            explication: q.explication ?? '',
-            options: q.options.map((o) => ({ texte: o.texte, est_correcte: o.est_correcte })),
-          })),
-        };
-        this.editorOpen = true;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.message = firstErrorMessage(err, 'Impossible de charger cet examen.');
-      },
-    });
+    this.formError.set('');
+    this.examService
+      .detail(exam.id)
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (detail: MockExamDetail) => {
+          this.draft.set({
+            id: detail.id,
+            certification_id: detail.certification.id,
+            titre: detail.titre,
+            duree_minutes: detail.duree_minutes,
+            note_reussite: detail.note_reussite,
+            questions: detail.questions.map((q) => ({
+              texte: q.texte,
+              theme: q.theme,
+              explication: q.explication ?? '',
+              options: q.options.map((o) => ({ texte: o.texte, est_correcte: o.est_correcte })),
+            })),
+          });
+          this.editorOpen.set(true);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.message.set(firstErrorMessage(err, 'Impossible de charger cet examen.'));
+        },
+      });
   }
 
   closeEditor(): void {
-    this.editorOpen = false;
+    this.editorOpen.set(false);
   }
 
   addQuestion(): void {
-    this.draft.questions.push(emptyQuestion());
+    this.draft.update((d) => ({ ...d, questions: [...d.questions, emptyQuestion()] }));
   }
 
   removeQuestion(index: number): void {
-    this.draft.questions.splice(index, 1);
+    this.draft.update((d) => ({
+      ...d,
+      questions: d.questions.filter((_, i) => i !== index),
+    }));
   }
 
   addOption(question: QuestionDraft): void {
     if (question.options.length >= 6) return;
-    question.options.push({ texte: '', est_correcte: false });
+    question.options = [...question.options, { texte: '', est_correcte: false }];
+    this.draft.set({ ...this.draft() });
   }
 
   removeOption(question: QuestionDraft, index: number): void {
@@ -168,27 +187,26 @@ export class ExamsAdminComponent implements OnInit {
     if (removed.est_correcte) {
       question.options[0].est_correcte = true;
     }
+    this.draft.set({ ...this.draft() });
   }
 
   setCorrect(question: QuestionDraft, index: number): void {
-    for (const option of question.options) {
-      option.est_correcte = false;
-    }
-    question.options[index].est_correcte = true;
+    question.options = question.options.map((o, i) => ({ ...o, est_correcte: i === index }));
+    this.draft.set({ ...this.draft() });
   }
 
   submit(): void {
-    const d = this.draft;
+    const d = this.draft();
     if (!d.certification_id) {
-      this.formError = 'Sélectionnez une certification.';
+      this.formError.set('Sélectionnez une certification.');
       return;
     }
     if (!d.titre.trim()) {
-      this.formError = 'Le titre est obligatoire.';
+      this.formError.set('Le titre est obligatoire.');
       return;
     }
     if (!d.questions.length) {
-      this.formError = 'Ajoutez au moins une question.';
+      this.formError.set('Ajoutez au moins une question.');
       return;
     }
 
@@ -196,11 +214,11 @@ export class ExamsAdminComponent implements OnInit {
     const questions = [];
     for (const q of d.questions) {
       if (!q.texte.trim()) {
-        this.formError = 'Chaque question doit avoir un texte.';
+        this.formError.set('Chaque question doit avoir un texte.');
         return;
       }
       if (q.options.length < 2 || q.options.length > 6) {
-        this.formError = 'Chaque question doit comporter entre 2 et 6 options.';
+        this.formError.set('Chaque question doit comporter entre 2 et 6 options.');
         return;
       }
       const options = q.options.map((o) => ({
@@ -208,11 +226,11 @@ export class ExamsAdminComponent implements OnInit {
         est_correcte: o.est_correcte,
       }));
       if (options.some((o) => !o.texte)) {
-        this.formError = 'Chaque option doit avoir un texte.';
+        this.formError.set('Chaque option doit avoir un texte.');
         return;
       }
       if (!options.some((o) => o.est_correcte)) {
-        this.formError = 'Chaque question doit avoir au moins une bonne réponse.';
+        this.formError.set('Chaque question doit avoir au moins une bonne réponse.');
         return;
       }
       questions.push({
@@ -231,40 +249,58 @@ export class ExamsAdminComponent implements OnInit {
       questions,
     };
 
-    this.saving = true;
-    this.formError = '';
+    this.saving.set(true);
+    this.formError.set('');
     const request = d.id
       ? this.examService.update(d.id, payload)
       : this.examService.create(payload);
-    request.subscribe({
-      next: () => {
-        this.saving = false;
-        this.editorOpen = false;
-        this.message = d.id
-          ? 'Examen blanc mis à jour avec succès.'
-          : 'Examen blanc créé avec succès.';
-        this.examService.list().subscribe((page) => {
-          this.exams = page.results;
-          this.nextUrl = page.next;
-        });
-      },
-      error: (err: HttpErrorResponse) => {
-        this.saving = false;
-        this.formError = firstErrorMessage(err, 'Enregistrement impossible.');
-      },
-    });
+    request
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.editorOpen.set(false);
+          this.message.set(
+            d.id
+              ? 'Examen blanc mis à jour avec succès.'
+              : 'Examen blanc créé avec succès.'
+          );
+          this.reloadExams();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.formError.set(firstErrorMessage(err, 'Enregistrement impossible.'));
+        },
+      });
+  }
+
+  private reloadExams(): void {
+    this.examService
+      .list()
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (page) => {
+          this.exams.set(page.results);
+          this.nextUrl.set(page.next);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(firstErrorMessage(err, 'Impossible de recharger les examens blancs.'));
+        },
+      });
   }
 
   remove(exam: MockExamSummary): void {
     if (!confirm(`Supprimer l'examen blanc « ${exam.titre} » ?`)) return;
-    this.examService.remove(exam.id).subscribe({
-      next: () => {
-        this.exams = this.exams.filter((e) => e.id !== exam.id);
-        this.message = 'Examen blanc supprimé.';
-      },
-      error: (err: HttpErrorResponse) => {
-        this.message = firstErrorMessage(err, 'Suppression impossible.');
-      },
-    });
+    this.message.set('');
+    this.examService
+      .remove(exam.id)
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: () => {
+          this.exams.update((list) => list.filter((e) => e.id !== exam.id));
+          this.message.set('Examen blanc supprimé.');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.message.set(firstErrorMessage(err, 'Suppression impossible.'));
+        },
+      });
   }
 }

@@ -7,7 +7,7 @@ import { ExamPayload, MockExamDetail, MockExamSummary, Paginated } from '../inte
 
 @Injectable({ providedIn: 'root' })
 export class ExamService {
-  private base = `${environment.apiUrl}/admin/examens-blancs`;
+  private base = `${environment.apiUrl}/admin/examens-blancs/`;
 
   constructor(private http: HttpClient) {}
 
@@ -18,7 +18,7 @@ export class ExamService {
   }
 
   detail(id: number): Observable<MockExamDetail> {
-    return this.http.get<MockExamDetail>(`${this.base}/${id}/`);
+    return this.http.get<MockExamDetail>(`${this.base}${id}/`);
   }
 
   create(payload: ExamPayload): Observable<MockExamDetail> {
@@ -26,10 +26,10 @@ export class ExamService {
   }
 
   update(id: number, payload: ExamPayload): Observable<MockExamDetail> {
-    return this.http.put<MockExamDetail>(`${this.base}/${id}/`, payload);
+    return this.http.put<MockExamDetail>(`${this.base}${id}/`, payload);
   }
 
   remove(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}/`);
+    return this.http.delete<void>(`${this.base}${id}/`);
   }
 }

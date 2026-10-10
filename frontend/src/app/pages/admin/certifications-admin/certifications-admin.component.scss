@@ -10,6 +10,24 @@
 .editor {
   margin-bottom: 1.5rem;
   padding: 1.5rem;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-md);
+}
+
+.editor h2 {
+  position: relative;
+  padding-left: 0.75rem;
+}
+
+.editor h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--gradient-primary);
 }
 
 .grid-2 {
@@ -55,6 +73,7 @@
 .table-wrap {
   overflow-x: auto;
   padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
 table {
@@ -66,18 +85,27 @@ table {
 th,
 td {
   text-align: left;
-  padding: 0.7rem 0.9rem;
+  padding: 0.75rem 0.9rem;
   border-bottom: 1px solid var(--border);
   font-size: 0.9rem;
   vertical-align: middle;
 }
 
 th {
-  background: #f8fafc;
-  color: var(--text-muted);
+  background: linear-gradient(180deg, #f1f5ff 0%, #eaf1ff 100%);
+  color: #1e40af;
   font-size: 0.78rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+tbody tr {
+  transition: background 0.12s ease;
+}
+
+tbody tr:hover {
+  background: #f7faff;
 }
 
 tr:last-child td {

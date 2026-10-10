@@ -1,8 +1,8 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subject, debounceTime } from 'rxjs';
+import { Subject, debounceTime, finalize } from 'rxjs';
 
 import { CatalogService } from '../../services/catalog.service';
 import { JourneyService } from '../../services/journey.service';
@@ -22,17 +22,18 @@ export class CatalogComponent implements OnInit, OnDestroy {
   readonly formatPrice = formatPrice;
   readonly formatHeures = formatHeures;
 
-  certifications: CertificationSummary[] = [];
-  loading = true;
-  loadingMore = false;
-  error = '';
-  message = '';
+  readonly certifications = signal<CertificationSummary[]>([]);
+  readonly loading = signal(true);
+  readonly loadingMore = signal(false);
+  readonly error = signal('');
+  readonly message = signal('');
+  readonly adding = signal(false);
 
-  search = '';
-  domaine = '';
-  niveau = '';
+  readonly search = signal('');
+  readonly domaine = signal('');
+  readonly niveau = signal('');
 
-  protected nextUrl: string | null = null;
+  protected readonly nextUrl = signal<string | null>(null);
   private search$ = new Subject<string>();
 
   constructor(
@@ -54,6 +55,7 @@ export class CatalogComponent implements OnInit, OnDestroy {
   }
 
   onSearchChange(value: string): void {
+    this.search.set(value);
     this.search$.next(value);
   }
 
@@ -62,43 +64,47 @@ export class CatalogComponent implements OnInit, OnDestroy {
   }
 
   load(reset: boolean): void {
-    this.loading = reset;
-    this.loadingMore = !reset;
-    this.error = '';
+    this.loading.set(reset);
+    this.loadingMore.set(!reset);
+    this.error.set('');
     this.catalog
       .list({
-        search: this.search || undefined,
-        domaine: this.domaine || undefined,
-        niveau: this.niveau || undefined,
+        search: this.search() || undefined,
+        domaine: this.domaine() || undefined,
+        niveau: this.niveau() || undefined,
       })
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.loadingMore.set(false);
+        })
+      )
       .subscribe({
         next: (page) => {
-          if (reset) this.certifications = page.results;
-          this.nextUrl = page.next;
-          this.loading = false;
-          this.loadingMore = false;
+          if (reset) this.certifications.set(page.results);
+          this.nextUrl.set(page.next);
         },
         error: (err: HttpErrorResponse) => {
-          this.loading = false;
-          this.loadingMore = false;
-          this.error = firstErrorMessage(err, 'Impossible de charger le catalogue.');
+          this.error.set(firstErrorMessage(err, 'Impossible de charger le catalogue.'));
         },
       });
   }
 
   loadMore(): void {
-    if (!this.nextUrl || this.loadingMore) return;
-    this.loadingMore = true;
-    this.catalog.list({}, this.nextUrl).subscribe({
-      next: (page) => {
-        this.certifications = [...this.certifications, ...page.results];
-        this.nextUrl = page.next;
-        this.loadingMore = false;
-      },
-      error: () => {
-        this.loadingMore = false;
-      },
-    });
+    if (!this.nextUrl() || this.loadingMore()) return;
+    this.loadingMore.set(true);
+    this.catalog
+      .list({}, this.nextUrl() as string)
+      .pipe(finalize(() => this.loadingMore.set(false)))
+      .subscribe({
+        next: (page) => {
+          this.certifications.set([...this.certifications(), ...page.results]);
+          this.nextUrl.set(page.next);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(firstErrorMessage(err, 'Impossible de charger plus de certifications.'));
+        },
+      });
   }
 
   addToParcours(cert: CertificationSummary): void {
@@ -106,15 +112,21 @@ export class CatalogComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.message = '';
-    this.journey.add(cert.id).subscribe({
-      next: () => {
-        cert.dans_mon_parcours = true;
-        this.message = `« ${cert.nom} » a été ajoutée à votre parcours.`;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.message = firstErrorMessage(err, "Impossible d'ajouter cette certification.");
-      },
-    });
+    this.message.set('');
+    this.adding.set(true);
+    this.journey
+      .add(cert.id)
+      .pipe(finalize(() => this.adding.set(false)))
+      .subscribe({
+        next: () => {
+          this.certifications.update((list) =>
+            list.map((c) => (c.id === cert.id ? { ...c, dans_mon_parcours: true } : c))
+          );
+          this.message.set(`« ${cert.nom} » a été ajoutée à votre parcours.`);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.message.set(firstErrorMessage(err, "Impossible d'ajouter cette certification."));
+        },
+      });
   }
 }

@@ -6,15 +6,19 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, switchMap, throwError, shareReplay } from 'rxjs';
+import { Observable, catchError, finalize, shareReplay, switchMap, throwError } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 
 let refreshInFlight: Observable<unknown> | null = null;
 
+const AUTH_ENDPOINTS = ['/auth/login/', '/auth/refresh/', '/auth/register/'];
+
 export function authInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
   const auth = inject(AuthService);
   const router = inject(Router);
+
+  const isAuthEndpoint = AUTH_ENDPOINTS.some((path) => req.url.includes(path));
 
   const token = auth.accessToken();
   let request = req;
@@ -26,16 +30,14 @@ export function authInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn):
 
   return next(request).pipe(
     catchError((err) => {
-      if (
-        err?.status !== 401 ||
-        req.url.endsWith('/auth/login/') ||
-        req.url.endsWith('/auth/refresh/') ||
-        !auth.refreshTokenRaw()
-      ) {
+      if (err?.status !== 401 || isAuthEndpoint || !auth.refreshTokenRaw()) {
         return throwError(() => err);
       }
       if (!refreshInFlight) {
         refreshInFlight = auth.refreshTokens().pipe(
+          finalize(() => {
+            refreshInFlight = null;
+          }),
           shareReplay({ refCount: true, bufferSize: 1 })
         );
       }
@@ -48,7 +50,7 @@ export function authInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn):
           return next(retry);
         }),
         catchError((refreshErr) => {
-          auth.logout();
+          auth.clearSession();
           router.navigate(['/login']);
           return throwError(() => refreshErr);
         })

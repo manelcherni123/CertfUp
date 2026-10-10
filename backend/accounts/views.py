@@ -5,8 +5,9 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from .models import User
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -92,7 +93,18 @@ class RefreshView(APIView):
                 {"detail": "Jeton de rafraîchissement invalide ou expiré."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+        # Include the user so the SPA can rebuild its session after a refresh
+        # (the tokens alone are not enough for the navbar / role-based UI).
+        data = dict(serializer.validated_data)
+        try:
+            # The incoming refresh token is blacklisted during rotation, so read
+            # the user id from the freshly issued access token instead.
+            user_id = AccessToken(data["access"]).get("user_id")
+            user = User.objects.get(pk=user_id)
+            data["user"] = UserReadSerializer(user).data
+        except (TokenError, KeyError, User.DoesNotExist, TypeError):
+            data["user"] = None
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class LogoutView(APIView):

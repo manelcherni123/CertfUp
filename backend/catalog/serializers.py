@@ -8,7 +8,7 @@ from .models import Certification
 
 
 class StringListField(serializers.Field):
-    """Stores a list of strings as one item per line (Oracle-friendly)."""
+    """Stores a list of strings as one item per line."""
 
     default_error_messages = {
         "not_a_list": "Ce champ doit être fourni sous forme de liste.",

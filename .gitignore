@@ -6,6 +6,8 @@ dist/
 coverage/
 
 # Python / Django
+db.sqlite3
+db.sqlite3-journal
 .venv/
 venv/
 __pycache__/

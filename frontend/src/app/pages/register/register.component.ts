@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 
 import { AuthService } from '../../services/auth.service';
 import { FILIERES, NIVEAUX_ETUDE, DOMAINES } from '../../constants';
@@ -32,9 +33,9 @@ export class RegisterComponent {
     objectifs_carriere: [''],
   });
 
-  loading = false;
-  error = '';
-  success = false;
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly success = signal(false);
 
   constructor(
     private readonly auth: AuthService,
@@ -55,8 +56,8 @@ export class RegisterComponent {
       this.form.markAllAsTouched();
       return;
     }
-    this.loading = true;
-    this.error = '';
+    this.loading.set(true);
+    this.error.set('');
     const value = this.form.value;
     this.auth
       .register({
@@ -70,15 +71,14 @@ export class RegisterComponent {
         centres_interet: value.centres_interet ?? [],
         objectifs_carriere: value.objectifs_carriere ?? '',
       })
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          this.loading = false;
-          this.success = true;
+          this.success.set(true);
           this.router.navigate(['/login']);
         },
         error: (err: HttpErrorResponse) => {
-          this.loading = false;
-          this.error = firstErrorMessage(err, "L'inscription a échoué.");
+          this.error.set(firstErrorMessage(err, "L'inscription a échoué."));
         },
       });
   }

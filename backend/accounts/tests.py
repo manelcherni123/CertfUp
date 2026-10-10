@@ -150,6 +150,52 @@ def test_me_patch_admin_cannot_set_student_fields(api, admin):
     assert response.status_code == 400
 
 
+def test_me_patch_email_updates_and_lowercases(api, student):
+    api.force_authenticate(user=student)
+    response = api.patch(ME_URL, {"email": "NOUVEAU@CERTIUP.TN"}, format="json")
+    assert response.status_code == 200
+    student.refresh_from_db()
+    assert student.email == "nouveau@certiup.tn"
+
+
+def test_me_patch_email_already_taken(api, student, admin):
+    api.force_authenticate(user=student)
+    response = api.patch(ME_URL, {"email": admin.email}, format="json")
+    assert response.status_code == 400
+    assert "email" in response.data
+
+
+def test_me_patch_admin_can_update_name_and_email(api, admin):
+    api.force_authenticate(user=admin)
+    response = api.patch(
+        ME_URL,
+        {"first_name": "Nadia", "email": "admin2@certiup.tn"},
+        format="json",
+    )
+    assert response.status_code == 200
+    admin.refresh_from_db()
+    assert admin.first_name == "Nadia"
+    assert admin.email == "admin2@certiup.tn"
+
+
+def test_me_patch_student_updates_profile_fields(api, student):
+    api.force_authenticate(user=student)
+    response = api.patch(
+        ME_URL,
+        {
+            "last_name": "Gharbi",
+            "filiere": "data_science",
+            "objectifs_carriere": "Data engineer.",
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    student.refresh_from_db()
+    assert student.last_name == "Gharbi"
+    assert student.filiere == "data_science"
+    assert student.objectifs_carriere == "Data engineer."
+
+
 def test_me_requires_auth(api):
     response = api.get(ME_URL)
     assert response.status_code == 401

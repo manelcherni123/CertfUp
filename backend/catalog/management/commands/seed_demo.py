@@ -726,7 +726,7 @@ class Command(BaseCommand):
                 "role": "student",
                 "niveau_etude": "ing2",
                 "filiere": "data_science",
-                "centres_interet": ["ia_data", "cloud", "bases_de_donnees"],
+                "centres_interet": "ia_data,cloud,bases_de_donnees",
             },
         )
         if created_1:
@@ -742,7 +742,7 @@ class Command(BaseCommand):
                 "role": "student",
                 "niveau_etude": "ing1",
                 "filiere": "genie_logiciel",
-                "centres_interet": ["developpement", "devops", "securite"],
+                "centres_interet": "developpement,devops,securite",
             },
         )
         if created_2:

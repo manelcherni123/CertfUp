@@ -1,12 +1,12 @@
 <div class="auth-wrap">
   <div class="surface auth-card">
     <h1>Créer un compte</h1>
-    <p class="muted">Inscription réservée aux étudiants de TEK-UP.</p>
+    <p class="muted">Inscription réservée aux étudiants.</p>
 
-    @if (error) {
-      <div class="alert alert-error">{{ error }}</div>
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
     }
-    @if (success) {
+    @if (success()) {
       <div class="alert alert-success">
         Compte créé avec succès ! Vous pouvez maintenant vous connecter.
       </div>
@@ -25,8 +25,8 @@
       </div>
 
       <div class="field">
-        <label for="email">Email académique (@etu.tekuptn.tn)</label>
-        <input id="email" type="email" formControlName="email" placeholder="prenom.nom@etu.tekuptn.tn" />
+        <label for="email">Email académique</label>
+        <input id="email" type="email" formControlName="email" placeholder="prenom.nom@exemple.tn" />
         @if (form.controls.email.invalid && form.controls.email.touched) {
           <small class="muted">Un email valide est requis.</small>
         }
@@ -90,8 +90,8 @@
         ></textarea>
       </div>
 
-      <button class="btn btn-primary" type="submit" [disabled]="loading">
-        {{ loading ? 'Inscription…' : "S'inscrire" }}
+      <button class="btn btn-primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Inscription…' : "S'inscrire" }}
       </button>
     </form>
 

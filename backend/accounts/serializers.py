@@ -143,6 +143,7 @@ class LoginSerializer(serializers.Serializer):
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(max_length=254)
     centres_interet = CentresInteretField(required=False)
     objectifs_carriere = serializers.CharField(
         max_length=1000, allow_blank=True, allow_null=True, required=False
@@ -151,6 +152,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
+            "email",
             "first_name",
             "last_name",
             "niveau_etude",
@@ -158,6 +160,20 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
             "centres_interet",
             "objectifs_carriere",
         ]
+
+    def validate_email(self, value):
+        value = value.lower()
+        user = self.instance
+        if user and User.objects.filter(email=value).exclude(pk=user.pk).exists():
+            raise serializers.ValidationError("Un compte existe déjà avec cet email.")
+        allowed = getattr(settings, "ALLOWED_EMAIL_DOMAINS", [])
+        if allowed:
+            domain = value.split("@")[-1]
+            if domain not in allowed:
+                raise serializers.ValidationError(
+                    "Ce domaine email n'est pas autorisé."
+                )
+        return value
 
     def validate(self, attrs):
         user = self.instance

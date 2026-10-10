@@ -2,17 +2,17 @@
   <div>
     <h1>Catalogue des certifications</h1>
     <p class="muted">
-      Découvrez les certifications disponibles pour les étudiants TEK-UP et
+      Découvrez les certifications disponibles pour les étudiants et
       construisez votre parcours.
     </p>
   </div>
 </div>
 
-@if (message) {
-  <div class="alert alert-info">{{ message }}</div>
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
 }
-@if (error) {
-  <div class="alert alert-error">{{ error }}</div>
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
 }
 
 <div class="filters surface">
@@ -20,16 +20,16 @@
     class="search-input"
     type="search"
     placeholder="Rechercher une certification…"
-    [value]="search"
+    [value]="search()"
     (input)="onSearchChange($any($event.target).value)"
   />
-  <select [(ngModel)]="domaine" (ngModelChange)="onFilterChange()">
+  <select [ngModel]="domaine()" (ngModelChange)="domaine.set($event); onFilterChange()">
     <option value="">Tous les domaines</option>
     @for (d of domaines; track d.code) {
       <option [value]="d.code">{{ d.label }}</option>
     }
   </select>
-  <select [(ngModel)]="niveau" (ngModelChange)="onFilterChange()">
+  <select [ngModel]="niveau()" (ngModelChange)="niveau.set($event); onFilterChange()">
     <option value="">Tous les niveaux</option>
     @for (n of niveaux; track n.code) {
       <option [value]="n.code">{{ n.label }}</option>
@@ -37,16 +37,16 @@
   </select>
 </div>
 
-@if (loading) {
+@if (loading()) {
   <div class="spinner"></div>
 } @else {
-  @if (certifications.length === 0) {
+  @if (certifications().length === 0) {
     <div class="surface empty-state">
       Aucune certification ne correspond à vos critères.
     </div>
   } @else {
     <div class="cards">
-      @for (cert of certifications; track cert.id) {
+      @for (cert of certifications(); track cert.id) {
         <article class="surface card">
           <div class="card-top">
             <span class="badge badge-primary">{{ cert.code }}</span>
@@ -85,8 +85,12 @@
                 Dans votre parcours
               </a>
             } @else if (auth.currentUser()?.role === 'student') {
-              <button class="btn btn-primary btn-sm" (click)="addToParcours(cert)">
-                Ajouter au parcours
+              <button
+                class="btn btn-primary btn-sm"
+                (click)="addToParcours(cert)"
+                [disabled]="adding()"
+              >
+                {{ adding() ? 'Ajout…' : 'Ajouter au parcours' }}
               </button>
             }
             <a class="muted detail-link" [routerLink]="['/certifications', cert.id]">
@@ -97,10 +101,10 @@
       }
     </div>
 
-    @if (nextUrl) {
+    @if (nextUrl()) {
       <div class="more">
-        <button class="btn btn-ghost" (click)="loadMore()" [disabled]="loadingMore">
-          {{ loadingMore ? 'Chargement…' : 'Afficher plus' }}
+        <button class="btn btn-ghost" (click)="loadMore()" [disabled]="loadingMore()">
+          {{ loadingMore() ? 'Chargement…' : 'Afficher plus' }}
         </button>
       </div>
     }

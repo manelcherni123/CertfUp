@@ -19,7 +19,7 @@ export interface CertificationFilters {
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
-  private base = `${environment.apiUrl}/certifications`;
+  private base = `${environment.apiUrl}/certifications/`;
 
   constructor(private http: HttpClient) {}
 
@@ -45,7 +45,7 @@ export class CatalogService {
   }
 
   detail(id: number): Observable<CertificationDetail> {
-    return this.http.get<CertificationDetail>(`${this.base}/${id}/`);
+    return this.http.get<CertificationDetail>(`${this.base}${id}/`);
   }
 
   create(payload: CertificationPayload): Observable<CertificationDetail> {
@@ -53,15 +53,15 @@ export class CatalogService {
   }
 
   update(id: number, payload: CertificationPayload): Observable<CertificationDetail> {
-    return this.http.put<CertificationDetail>(`${this.base}/${id}/`, payload);
+    return this.http.put<CertificationDetail>(`${this.base}${id}/`, payload);
   }
 
   activer(id: number): Observable<CertificationDetail> {
-    return this.http.post<CertificationDetail>(`${this.base}/${id}/activer/`, {});
+    return this.http.post<CertificationDetail>(`${this.base}${id}/activer/`, {});
   }
 
   desactiver(id: number): Observable<CertificationDetail> {
-    return this.http.post<CertificationDetail>(`${this.base}/${id}/desactiver/`, {});
+    return this.http.post<CertificationDetail>(`${this.base}${id}/desactiver/`, {});
   }
 
   allForAdmin(): Observable<Paginated<CertificationSummary>> {

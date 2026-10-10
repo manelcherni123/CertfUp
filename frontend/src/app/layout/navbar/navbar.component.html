@@ -18,10 +18,11 @@
         }
       </nav>
       <div class="account">
-        <span class="account-name">
+        <a class="account-name" routerLink="/profile" title="Gérer mon profil">
           {{ auth.currentUser()?.first_name }}&nbsp;{{ auth.currentUser()?.last_name }}
-        </span>
+        </a>
         <span class="badge badge-gray">{{ auth.currentUser()?.role === 'admin' ? 'Admin' : 'Étudiant' }}</span>
+        <a class="btn btn-ghost btn-sm" routerLink="/profile">Profil</a>
         <button class="btn btn-ghost btn-sm" (click)="logout()">Se déconnecter</button>
       </div>
     } @else {

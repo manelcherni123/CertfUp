@@ -1,11 +1,22 @@
 .detail {
   padding: 1.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
 .back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   margin-bottom: 1rem;
   font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.back:hover {
+  color: var(--primary);
+  text-decoration: none;
+  transform: translateX(-2px);
 }
 
 .detail-head {
@@ -35,8 +46,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 0.75rem;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   padding: 1rem;
   margin-bottom: 1.5rem;
@@ -66,6 +77,19 @@ section {
 section h2 {
   font-size: 1.05rem;
   margin-bottom: 0.4rem;
+  position: relative;
+  padding-left: 0.75rem;
+}
+
+section h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--gradient-primary);
 }
 
 section p {

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 
 import { CatalogService } from '../../../services/catalog.service';
 import { DOMAINES, NIVEAUX } from '../../../constants';
@@ -64,18 +65,18 @@ export class CertificationsAdminComponent implements OnInit {
   readonly formatPrice = formatPrice;
   readonly formatHeures = formatHeures;
 
-  certifications: CertificationSummary[] = [];
-  loading = true;
-  error = '';
-  message = '';
-  search = '';
+  readonly certifications = signal<CertificationSummary[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly message = signal('');
+  readonly search = signal('');
 
-  editorOpen = false;
-  saving = false;
-  formError = '';
-  draft: Draft = emptyDraft();
+  readonly editorOpen = signal(false);
+  readonly saving = signal(false);
+  readonly formError = signal('');
+  readonly draft = signal<Draft>(emptyDraft());
 
-  protected nextUrl: string | null = null;
+  protected readonly nextUrl = signal<string | null>(null);
 
   constructor(private readonly catalog: CatalogService) {}
 
@@ -84,35 +85,37 @@ export class CertificationsAdminComponent implements OnInit {
   }
 
   load(reset: boolean): void {
-    this.loading = reset;
+    this.loading.set(reset);
+    this.error.set('');
     this.catalog
-      .list({ search: this.search || undefined }, reset ? undefined : this.nextUrl ?? undefined)
+      .list({ search: this.search() || undefined }, reset ? undefined : this.nextUrl() ?? undefined)
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (page) => {
-          this.certifications = reset ? page.results : [...this.certifications, ...page.results];
-          this.nextUrl = page.next;
-          this.loading = false;
+          this.certifications.set(
+            reset ? page.results : [...this.certifications(), ...page.results]
+          );
+          this.nextUrl.set(page.next);
         },
         error: (err: HttpErrorResponse) => {
-          this.loading = false;
-          this.error = firstErrorMessage(err, 'Impossible de charger les certifications.');
+          this.error.set(firstErrorMessage(err, 'Impossible de charger les certifications.'));
         },
       });
   }
 
   loadMore(): void {
-    if (!this.nextUrl) return;
+    if (!this.nextUrl()) return;
     this.load(false);
   }
 
   openCreate(): void {
-    this.draft = emptyDraft();
-    this.editorOpen = true;
-    this.formError = '';
+    this.draft.set(emptyDraft());
+    this.editorOpen.set(true);
+    this.formError.set('');
   }
 
   openEdit(cert: CertificationSummary): void {
-    this.draft = {
+    this.draft.set({
       id: cert.id,
       code: cert.code,
       nom: cert.nom,
@@ -129,27 +132,36 @@ export class CertificationsAdminComponent implements OnInit {
       devise: 'TND',
       incluse_bourse: cert.incluse_bourse,
       est_active: cert.est_active,
-    };
-    this.editorOpen = true;
-    this.formError = '';
-    this.catalog.detail(cert.id).subscribe({
-      next: (detail) => {
-        this.draft.description = detail.description || '';
-        this.draft.competences = (detail.competences ?? []).join('\n');
-        this.draft.prerequis = (detail.prerequis ?? []).join('\n');
-        this.draft.debouches = (detail.debouches ?? []).join('\n');
-      },
     });
+    this.editorOpen.set(true);
+    this.formError.set('');
+    this.catalog
+      .detail(cert.id)
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (detail) => {
+          this.draft.update((d) => ({
+            ...d,
+            description: detail.description || '',
+            competences: (detail.competences ?? []).join('\n'),
+            prerequis: (detail.prerequis ?? []).join('\n'),
+            debouches: (detail.debouches ?? []).join('\n'),
+          }));
+        },
+        error: (err: HttpErrorResponse) => {
+          this.formError.set(firstErrorMessage(err, 'Impossible de charger le détail.'));
+        },
+      });
   }
 
   closeEditor(): void {
-    this.editorOpen = false;
+    this.editorOpen.set(false);
   }
 
   submit(): void {
-    const d = this.draft;
+    const d = this.draft();
     if (!d.description.trim()) {
-      this.formError = 'La description est obligatoire.';
+      this.formError.set('La description est obligatoire.');
       return;
     }
     const lines = (value: string): string[] =>
@@ -159,11 +171,11 @@ export class CertificationsAdminComponent implements OnInit {
         .filter(Boolean);
     const competences = lines(d.competences);
     if (!competences.length) {
-      this.formError = 'Ajoutez au moins une compétence.';
+      this.formError.set('Ajoutez au moins une compétence.');
       return;
     }
     if (!Number.isFinite(Number(d.prix)) || Number(d.prix) < 0) {
-      this.formError = 'Le prix doit être un nombre positif.';
+      this.formError.set('Le prix doit être un nombre positif.');
       return;
     }
 
@@ -185,41 +197,49 @@ export class CertificationsAdminComponent implements OnInit {
       est_active: d.est_active,
     };
 
-    this.saving = true;
-    this.formError = '';
+    this.saving.set(true);
+    this.formError.set('');
     const request = d.id
       ? this.catalog.update(d.id, payload)
       : this.catalog.create(payload);
-    request.subscribe({
-      next: () => {
-        this.saving = false;
-        this.editorOpen = false;
-        this.message = d.id
-          ? 'Certification mise à jour avec succès.'
-          : 'Certification créée avec succès.';
-        this.load(true);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.saving = false;
-        this.formError = firstErrorMessage(err, 'Enregistrement impossible.');
-      },
-    });
+    request
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.editorOpen.set(false);
+          this.message.set(
+            d.id
+              ? 'Certification mise à jour avec succès.'
+              : 'Certification créée avec succès.'
+          );
+          this.load(true);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.formError.set(firstErrorMessage(err, 'Enregistrement impossible.'));
+        },
+      });
   }
 
   toggleActivation(cert: CertificationSummary): void {
     const request = cert.est_active
       ? this.catalog.desactiver(cert.id)
       : this.catalog.activer(cert.id);
-    request.subscribe({
-      next: (updated) => {
-        cert.est_active = updated.est_active;
-        this.message = updated.est_active
-          ? `« ${cert.nom} » est de nouveau active.`
-          : `« ${cert.nom} » a été désactivée.`;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.message = firstErrorMessage(err, 'Action impossible.');
-      },
-    });
+    request
+      .pipe(finalize(() => {}))
+      .subscribe({
+        next: (updated) => {
+          this.certifications.update((list) =>
+            list.map((c) => (c.id === cert.id ? { ...c, est_active: updated.est_active } : c))
+          );
+          this.message.set(
+            updated.est_active
+              ? `« ${cert.nom} » est de nouveau active.`
+              : `« ${cert.nom} » a été désactivée.`
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.message.set(firstErrorMessage(err, 'Action impossible.'));
+        },
+      });
   }
 }

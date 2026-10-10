@@ -31,6 +31,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/parcours/parcours.component').then((m) => m.ParcoursComponent),
   },
   {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+  },
+  {
     path: 'admin/certifications',
     canActivate: [adminGuard],
     loadComponent: () =>

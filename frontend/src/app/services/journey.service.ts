@@ -7,7 +7,7 @@ import { JourneyItem, StatutParcours } from '../interfaces';
 
 @Injectable({ providedIn: 'root' })
 export class JourneyService {
-  private base = `${environment.apiUrl}/me/parcours`;
+  private base = `${environment.apiUrl}/me/parcours/`;
 
   constructor(private http: HttpClient) {}
 
@@ -20,10 +20,10 @@ export class JourneyService {
   }
 
   updateStatut(id: number, statut: StatutParcours): Observable<JourneyItem> {
-    return this.http.patch<JourneyItem>(`${this.base}/${id}/`, { statut });
+    return this.http.patch<JourneyItem>(`${this.base}${id}/`, { statut });
   }
 
   remove(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}/`);
+    return this.http.delete<void>(`${this.base}${id}/`);
   }
 }

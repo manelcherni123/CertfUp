@@ -16,6 +16,22 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface ProfilePayload {
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  niveau_etude?: string;
+  filiere?: string;
+  centres_interet?: string[];
+  objectifs_carriere?: string;
+}
+
+export interface ChangePasswordPayload {
+  old_password: string;
+  new_password: string;
+  new_password_confirm: string;
+}
+
 export interface Paginated<T> {
   count: number;
   next: string | null;

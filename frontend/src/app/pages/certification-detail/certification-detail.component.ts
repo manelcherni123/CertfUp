@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 
 import { CatalogService } from '../../services/catalog.service';
 import { JourneyService } from '../../services/journey.service';
@@ -19,18 +20,17 @@ import {
   templateUrl: './certification-detail.component.html',
 })
 export class CertificationDetailComponent implements OnInit {
-  cert: CertificationDetail | null = null;
-  loading = true;
-  error = '';
-  message = '';
-  adding = false;
+  cert = signal<CertificationDetail | null>(null);
+  loading = signal(true);
+  error = signal('');
+  message = signal('');
+  adding = signal(false);
 
   readonly formatPrice = formatPrice;
   readonly formatHeures = formatHeures;
 
   constructor(
     private readonly route: ActivatedRoute,
-    private readonly router: Router,
     private readonly catalog: CatalogService,
     private readonly journey: JourneyService,
     protected readonly auth: AuthService
@@ -38,32 +38,31 @@ export class CertificationDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.catalog.detail(id).subscribe({
-      next: (data) => {
-        this.cert = data;
-        this.loading = false;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading = false;
-        this.error = firstErrorMessage(err, 'Certification introuvable.');
-      },
-    });
+    this.catalog
+      .detail(id)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (data) => this.cert.set(data),
+        error: (err: HttpErrorResponse) =>
+          this.error.set(firstErrorMessage(err, 'Certification introuvable.')),
+      });
   }
 
   addToParcours(): void {
-    if (!this.cert || this.adding) return;
-    this.adding = true;
-    this.message = '';
-    this.journey.add(this.cert.id).subscribe({
-      next: () => {
-        this.adding = false;
-        if (this.cert) this.cert.dans_mon_parcours = true;
-        this.message = 'La certification a été ajoutée à votre parcours.';
-      },
-      error: (err: HttpErrorResponse) => {
-        this.adding = false;
-        this.message = firstErrorMessage(err, "Impossible d'ajouter la certification.");
-      },
-    });
+    const current = this.cert();
+    if (!current || this.adding()) return;
+    this.adding.set(true);
+    this.message.set('');
+    this.journey
+      .add(current.id)
+      .pipe(finalize(() => this.adding.set(false)))
+      .subscribe({
+        next: () => {
+          this.cert.set({ ...current, dans_mon_parcours: true });
+          this.message.set('La certification a été ajoutée à votre parcours.');
+        },
+        error: (err: HttpErrorResponse) =>
+          this.message.set(firstErrorMessage(err, "Impossible d'ajouter la certification.")),
+      });
   }
 }

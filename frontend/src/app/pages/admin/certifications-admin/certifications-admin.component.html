@@ -6,53 +6,54 @@
   <button class="btn btn-primary" (click)="openCreate()">+ Nouvelle certification</button>
 </div>
 
-@if (message) {
-  <div class="alert alert-info">{{ message }}</div>
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
 }
-@if (error) {
-  <div class="alert alert-error">{{ error }}</div>
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
 }
 
-@if (editorOpen) {
+@if (editorOpen()) {
+  @let d = draft();
   <div class="surface editor">
-    <h2>{{ draft.id ? 'Modifier la certification' : 'Nouvelle certification' }}</h2>
+    <h2>{{ d.id ? 'Modifier la certification' : 'Nouvelle certification' }}</h2>
 
-    @if (formError) {
-      <div class="alert alert-error">{{ formError }}</div>
+    @if (formError()) {
+      <div class="alert alert-error">{{ formError() }}</div>
     }
 
     <div class="grid-2">
       <div class="field">
         <label>Code</label>
-        <input [(ngModel)]="draft.code" placeholder="Ex. AZ-900" />
+        <input [(ngModel)]="d.code" placeholder="Ex. AZ-900" />
       </div>
       <div class="field">
         <label>Fournisseur</label>
-        <input [(ngModel)]="draft.fournisseur" placeholder="Ex. Microsoft" />
+        <input [(ngModel)]="d.fournisseur" placeholder="Ex. Microsoft" />
       </div>
     </div>
 
     <div class="field">
       <label>Nom</label>
-      <input [(ngModel)]="draft.nom" placeholder="Nom complet de la certification" />
+      <input [(ngModel)]="d.nom" placeholder="Nom complet de la certification" />
     </div>
 
     <div class="grid-2">
       <div class="field">
         <label>Domaine</label>
-        <select [(ngModel)]="draft.domaine">
+        <select [(ngModel)]="d.domaine">
           <option value="" disabled>Choisir…</option>
-          @for (d of domaines; track d.code) {
-            <option [value]="d.code">{{ d.label }}</option>
+          @for (dmn of domaines; track dmn.code) {
+            <option [value]="dmn.code">{{ dmn.label }}</option>
           }
         </select>
       </div>
       <div class="field">
         <label>Niveau</label>
-        <select [(ngModel)]="draft.niveau">
+        <select [(ngModel)]="d.niveau">
           <option value="" disabled>Choisir…</option>
-          @for (n of niveaux; track n.code) {
-            <option [value]="n.code">{{ n.label }}</option>
+          @for (nv of niveaux; track nv.code) {
+            <option [value]="nv.code">{{ nv.label }}</option>
           }
         </select>
       </div>
@@ -60,39 +61,39 @@
 
     <div class="field">
       <label>Description</label>
-      <textarea rows="3" [(ngModel)]="draft.description"></textarea>
+      <textarea rows="3" [(ngModel)]="d.description"></textarea>
     </div>
 
     <div class="field">
       <label>Compétences (une par ligne)</label>
-      <textarea rows="4" [(ngModel)]="draft.competences" placeholder="- Compétence 1&#10;- Compétence 2"></textarea>
+      <textarea rows="4" [(ngModel)]="d.competences" placeholder="- Compétence 1&#10;- Compétence 2"></textarea>
     </div>
 
     <div class="grid-2">
       <div class="field">
         <label>Prérequis (une par ligne)</label>
-        <textarea rows="3" [(ngModel)]="draft.prerequis"></textarea>
+        <textarea rows="3" [(ngModel)]="d.prerequis"></textarea>
       </div>
       <div class="field">
         <label>Débouchés (une par ligne)</label>
-        <textarea rows="3" [(ngModel)]="draft.debouches"></textarea>
+        <textarea rows="3" [(ngModel)]="d.debouches"></textarea>
       </div>
     </div>
 
     <div class="grid-3">
       <div class="field">
         <label>Heures de préparation</label>
-        <input type="number" min="1" max="1000" [(ngModel)]="draft.duree_preparation_heures" />
+        <input type="number" min="1" max="1000" [(ngModel)]="d.duree_preparation_heures" />
       </div>
       <div class="field">
         <label>Durée de l'examen (min)</label>
-        <input type="number" min="1" [(ngModel)]="draft.duree_examen_minutes" />
+        <input type="number" min="1" [(ngModel)]="d.duree_examen_minutes" />
       </div>
       <div class="field">
         <label>Prix</label>
         <div class="price-input">
-          <input type="number" min="0" step="0.01" [(ngModel)]="draft.prix" />
-          <select [(ngModel)]="draft.devise">
+          <input type="number" min="0" step="0.01" [(ngModel)]="d.prix" />
+          <select [(ngModel)]="d.devise">
             <option>TND</option>
             <option>EUR</option>
             <option>USD</option>
@@ -103,25 +104,25 @@
 
     <div class="checks">
       <label>
-        <input type="checkbox" [(ngModel)]="draft.incluse_bourse" />
+        <input type="checkbox" [(ngModel)]="d.incluse_bourse" />
         Incluse dans la bourse d'études
       </label>
       <label>
-        <input type="checkbox" [(ngModel)]="draft.est_active" />
+        <input type="checkbox" [(ngModel)]="d.est_active" />
         Active (visible par les étudiants)
       </label>
     </div>
 
     <div class="editor-actions">
       <button class="btn btn-ghost" (click)="closeEditor()">Annuler</button>
-      <button class="btn btn-primary" (click)="submit()" [disabled]="saving">
-        {{ saving ? 'Enregistrement…' : draft.id ? 'Enregistrer' : 'Créer' }}
+      <button class="btn btn-primary" (click)="submit()" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : d.id ? 'Enregistrer' : 'Créer' }}
       </button>
     </div>
   </div>
 }
 
-@if (loading) {
+@if (loading()) {
   <div class="spinner"></div>
 } @else {
   <div class="table-wrap surface">
@@ -140,7 +141,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (cert of certifications; track cert.id) {
+        @for (cert of certifications(); track cert.id) {
           <tr [class.row-inactive]="!cert.est_active">
             <td><span class="badge badge-primary">{{ cert.code }}</span></td>
             <td>
@@ -179,7 +180,7 @@
       </tbody>
     </table>
 
-    @if (nextUrl) {
+    @if (nextUrl()) {
       <div class="more">
         <button class="btn btn-ghost" (click)="loadMore()">Afficher plus</button>
       </div>

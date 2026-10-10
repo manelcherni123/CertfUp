@@ -1,37 +1,37 @@
-@if (loading) {
+@if (loading()) {
   <div class="spinner"></div>
-} @else if (error) {
-  <div class="alert alert-error">{{ error }}</div>
-} @else if (cert) {
+} @else if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+} @else if (cert(); as c) {
   <a class="back" routerLink="/catalog">← Retour au catalogue</a>
 
-  @if (message) {
-    <div class="alert alert-info">{{ message }}</div>
+  @if (message()) {
+    <div class="alert alert-info">{{ message() }}</div>
   }
 
   <article class="surface detail">
     <header class="detail-head">
       <div>
         <div class="head-badges">
-          <span class="badge badge-primary">{{ cert.code }}</span>
-          @if (cert.incluse_bourse) {
+          <span class="badge badge-primary">{{ c.code }}</span>
+          @if (c.incluse_bourse) {
             <span class="badge badge-teal">Incluse dans la bourse</span>
           } @else {
             <span class="badge badge-gray">Hors bourse</span>
           }
-          @if (cert.a_examen_blanc) {
+          @if (c.a_examen_blanc) {
             <span class="badge badge-warning">Examen blanc disponible</span>
           }
         </div>
-        <h1>{{ cert.nom }}</h1>
-        <p class="muted provider">{{ cert.fournisseur }}</p>
+        <h1>{{ c.nom }}</h1>
+        <p class="muted provider">{{ c.fournisseur }}</p>
       </div>
       <div class="head-actions">
-        @if (cert.dans_mon_parcours) {
+        @if (c.dans_mon_parcours) {
           <a class="btn btn-ghost" routerLink="/parcours">Dans votre parcours</a>
         } @else if (auth.currentUser()?.role === 'student') {
-          <button class="btn btn-primary" (click)="addToParcours()" [disabled]="adding">
-            {{ adding ? 'Ajout…' : 'Ajouter au parcours' }}
+          <button class="btn btn-primary" (click)="addToParcours()" [disabled]="adding()">
+            {{ adding() ? 'Ajout…' : 'Ajouter au parcours' }}
           </button>
         }
       </div>
@@ -40,61 +40,61 @@
     <div class="fact-grid">
       <div class="fact">
         <span class="fact-label">Domaine</span>
-        <strong>{{ cert.domaine_label }}</strong>
+        <strong>{{ c.domaine_label }}</strong>
       </div>
       <div class="fact">
         <span class="fact-label">Niveau</span>
-        <strong>{{ cert.niveau_label }}</strong>
+        <strong>{{ c.niveau_label }}</strong>
       </div>
       <div class="fact">
         <span class="fact-label">Préparation estimée</span>
-        <strong>{{ formatHeures(cert.duree_preparation_heures) }}</strong>
+        <strong>{{ formatHeures(c.duree_preparation_heures) }}</strong>
       </div>
       <div class="fact">
         <span class="fact-label">Durée de l'examen</span>
-        <strong>{{ cert.duree_examen_minutes ? cert.duree_examen_minutes + ' min' : '—' }}</strong>
+        <strong>{{ c.duree_examen_minutes ? c.duree_examen_minutes + ' min' : '—' }}</strong>
       </div>
       <div class="fact">
         <span class="fact-label">Tarif</span>
-        <strong>{{ formatPrice(cert.prix, cert.devise) }}</strong>
+        <strong>{{ formatPrice(c.prix, c.devise) }}</strong>
       </div>
     </div>
 
-    @if (cert.description) {
+    @if (c.description) {
       <section>
         <h2>Présentation</h2>
-        <p>{{ cert.description }}</p>
+        <p>{{ c.description }}</p>
       </section>
     }
 
-    @if (cert.competences && cert.competences.length) {
+    @if (c.competences && c.competences.length) {
       <section>
         <h2>Compétences visées</h2>
         <ul>
-          @for (c of cert.competences; track c) {
-            <li>{{ c }}</li>
+          @for (item of c.competences; track item) {
+            <li>{{ item }}</li>
           }
         </ul>
       </section>
     }
 
-    @if (cert.prerequis && cert.prerequis.length) {
+    @if (c.prerequis && c.prerequis.length) {
       <section>
         <h2>Prérequis</h2>
         <ul>
-          @for (p of cert.prerequis; track p) {
-            <li>{{ p }}</li>
+          @for (item of c.prerequis; track item) {
+            <li>{{ item }}</li>
           }
         </ul>
       </section>
     }
 
-    @if (cert.debouches && cert.debouches.length) {
+    @if (c.debouches && c.debouches.length) {
       <section>
         <h2>Débouchés</h2>
         <ul>
-          @for (d of cert.debouches; track d) {
-            <li>{{ d }}</li>
+          @for (item of c.debouches; track item) {
+            <li>{{ item }}</li>
           }
         </ul>
       </section>

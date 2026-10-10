@@ -10,7 +10,7 @@ class Certification(models.Model):
     domaine = models.CharField(max_length=30, choices=DOMAINES)
     niveau = models.CharField(max_length=20, choices=NIVEAUX)
 
-    # Text fields are stored as NCLOB by Oracle: never filter/search/order them.
+    # Free-form text fields: keep them out of search/ordering filters.
     description = models.TextField(null=True, blank=True)
     competences = models.TextField(null=True, blank=True)
     prerequis = models.TextField(null=True, blank=True)

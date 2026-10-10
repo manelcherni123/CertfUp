@@ -2,14 +2,18 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(37, 99, 235, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 8px 24px -18px rgba(30, 58, 138, 0.5);
 }
 
 .navbar-inner {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0.6rem 1rem;
+  padding: 0.65rem 1rem;
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -19,10 +23,15 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.15rem;
+  gap: 0.55rem;
+  font-size: 1.2rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--text);
+  text-decoration: none;
+}
+
+.brand:hover {
   text-decoration: none;
 }
 
@@ -30,32 +39,49 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 8px;
-  background: var(--primary);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--gradient-vivid);
   color: #fff;
   font-size: 0.85rem;
   font-weight: 800;
+  box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.65);
 }
 
 .links {
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   flex: 1;
 }
 
 .links a {
   color: var(--text-muted);
   font-weight: 600;
-  padding: 0.35rem 0.2rem;
+  padding: 0.4rem 0.1rem;
   border-bottom: 2px solid transparent;
   text-decoration: none;
+  position: relative;
+  transition: color 0.15s ease;
+}
+
+.links a:hover {
+  color: var(--primary);
 }
 
 .links a.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
+  color: var(--primary-deep);
+}
+
+.links a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-primary);
 }
 
 .account {
@@ -67,4 +93,11 @@
 
 .account-name {
   font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.account-name:hover {
+  color: var(--primary);
+  text-decoration: underline;
 }

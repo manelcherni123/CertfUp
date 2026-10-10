@@ -19,8 +19,8 @@ class MockExamViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "delete", "head", "options"]
 
     def get_queryset(self):
-        # Correlated subquery instead of annotate(Count) + select_related:
-        # Oracle cannot GROUP BY on a joined NCLOB column (certification descr.).
+        # Correlated subquery instead of annotate(Count) + select_related to keep
+        # the question count independent from the certification text columns.
         nb_questions = (
             Question.objects.filter(exam=OuterRef("pk"))
             .order_by()

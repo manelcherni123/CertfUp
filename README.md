@@ -21,13 +21,13 @@ examens blancs correspondants.
 
 | Couche | Choix | Justification |
 |---|---|---|
-| Langage | **Python 3.13** | Imposé 3.12+ ; 3.13 retenu pour la compatibilité des wheels (`oracledb`). |
+| Langage | **Python 3.13** | Imposé 3.12+. |
 | Framework API | **Django 5.2 LTS** + **DRF 3.18** + **SimpleJWT 5.5** | LTS stable, écosystème DRF mature. |
-| Base de données | **Oracle XE 21c** (`gvenzl/oracle-xe:21-slim-faststart`) | Oracle est la base imposée par le projet. |
-| ORM/Driver | Django ORM + **python-oracledb** (mode thin) | Aucun client Oracle natif requis. |
+| Base de données | **SQLite** (fournie avec Python) | Aucune installation ni conteneur : idéale pour le développement local. |
+| ORM/Driver | Django ORM | Pilote SQLite inclus dans la bibliothèque standard. |
 | Frontend | **Angular 22** (CLI 22, standalone), SCSS | Imposé par le cahier des charges. |
 | Filtres & docs | django-filter, drf-spectacular | Filtrage serveur et documentation auto. |
-| Tests | pytest + pytest-django | Suite exécutée sur une vraie base Oracle (57 tests). |
+| Tests | pytest + pytest-django | Suite exécutée sur SQLite (57 tests). |
 
 ## Architecture
 
@@ -39,6 +39,7 @@ certifup/
 │   ├── catalog/         # Certifications, filtres, seed_demo
 │   ├── journey/         # Parcours étudiant
 │   ├── exams/           # Examens blancs (admin)
+│   ├── db.sqlite3       # Base SQLite locale (générée par migrate)
 │   └── tests/…          # pytest (conftest.py, pytest.ini)
 ├── frontend/            # Application Angular (src/app/)
 │   ├── services/        # auth, catalog, journey, exam
@@ -46,48 +47,31 @@ certifup/
 │   ├── guards/          # authGuard, adminGuard
 │   ├── layout/          # Navbar responsive (rôles)
 │   └── pages/           # login, register, catalog, détail, parcours, admin
-├── docker-compose.yml   # Oracle XE 21c
-├── db/init/             # DDL générique + grants Oracle
 └── .env / .env.example  # Configuration
 ```
 
 ## Prérequis
 
-- Docker (pour Oracle) et Docker Compose
 - Python 3.13+
 - Node.js 22+ et npm 11+
 
+Aucune base de données à installer : SQLite est intégré à Python.
+
 ## Installation et démarrage
 
-### 1. Base de données Oracle (Docker)
-
-Configurez les variables dans `.env` (copiez `.env.example`) puis :
-
-```bash
-docker compose up -d
-```
-
-> **Port :** le container expose Oracle sur le port défini par `ORACLE_PORT`
-> (par défaut 1521). Sur cette machine, un Oracle natif occupe déjà 1521 ;
-> le `.env` local utilise donc **1522**.
-
-Le premier démarrage initialise les utilisateurs (`db/init/01-grants.sql`
-accordant `DBA` à l'utilisateur applicatif — simplicité pour un environnement
-de développement).
-
-### 2. Backend Django
+### 1. Backend Django
 
 ```bash
 cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows — source .venv/bin/activate sur Linux/macOS
 pip install -r requirements.txt
-copy ..\.env.example ..\.env   # puis éditez .env (base, secrets, comptes seed)
+copy ..\.env.example ..\.env   # puis éditez .env (secrets, comptes seed)
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8000
 ```
 
-### 3. Données de démonstration
+### 2. Données de démonstration
 
 ```bash
 python manage.py seed_demo
@@ -103,7 +87,7 @@ doublon. Elle insère :
 - 3 examens blancs (Azure AZ-900, AWS Cloud Practitioner, PCEP) de 5 questions chacun,
 - 7 éléments de parcours pour les étudiants de démonstration.
 
-### 4. Frontend Angular
+### 3. Frontend Angular
 
 ```bash
 cd frontend
@@ -156,21 +140,20 @@ cd backend
 .venv\Scripts\python.exe -m pytest
 ```
 
-La suite (57 tests) s'exécute contre une base Oracle dédiée aux tests
-(`test_certiup`, créée automatiquement) et couvre : authentification, catalogue,
-parcours, examens blancs et protections d'accès.
+La suite (57 tests) s'exécute contre une base SQLite de test créée
+automatiquement et couvre : authentification, catalogue, parcours, examens
+blancs et protections d'accès.
 
 ## Décisions techniques et notes
 
-- **Oracle sans SQLite :** Oracle est utilisé partout, y compris pour les tests.
-  `oracledb` (mode thin) fournit un DSN Easy-Connect (`HOST:PORT/SERVICE`) ;
-  `HOST`/`PORT` de Django restent vides dans le réglage `DATABASES`.
-- **NCLOB :** les champs `TextField` sont stockés en NCLOB. Conséquence : aucune
-  jointure/filtrage/`GROUP BY` sur ces colonnes (cf. annotation `nb_questions`
-  des examens, réalisée par `Subquery` corrélée).
+- **SQLite :** base de données unique pour le développement et les tests ; le
+  fichier `backend/db.sqlite3` est créé automatiquement par `migrate` et ignoré
+  par Git. Aucun moteur externe à installer.
 - **JWT :** accès 30 min / refresh 7 j, rotation + blacklist, messages d'erreur
   en français ; l'intercepteur Angular rafraîchit automatiquement le jeton sur
-  401 (file d'attente pour éviter les requêtes concurrentes).
+  401 (file d'attente pour éviter les requêtes concurrentes, puis rejoue la
+  requête initiale). La réponse de `/auth/refresh/` renvoie aussi l'utilisateur
+  pour que la session (navbar, rôle) reste cohérente.
 - **Sécurité :** mots de passe hachés, restrictions d'accès par rôle côté API
   (jamais seulement côté frontend), throttle sur la connexion (10/min),
   `SECRET_KEY` de développement suffisamment longue mais à remplacer en
@@ -187,5 +170,5 @@ parcours, examens blancs et protections d'accès.
 - `frontend` : le script `npm test` est présent mais aucun test unitaire
   Angular n'est encore rédigé.
 - En production : remplacer `DJANGO_SECRET_KEY`, activer `DJANGO_DEBUG=False`,
-  restreindre `ALLOWED_HOSTS`/CORS et retirer le privilège `DBA` de l'utilisateur
-  applicatif.
+  restreindre `ALLOWED_HOSTS`/CORS et utiliser un SGBD serveur (SQLite n'est pas
+  destiné à un usage multi-utilisateur concurrent).
