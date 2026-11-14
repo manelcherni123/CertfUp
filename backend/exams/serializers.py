@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from catalog.models import Certification
 
-from .models import MockExam, Option, Question
+from .models import AttemptAnswer, ExamAttempt, MockExam, Option, Question
 
 
 class OptionReadSerializer(serializers.ModelSerializer):
@@ -145,3 +145,154 @@ class MockExamWriteSerializer(serializers.Serializer):
                 Option.objects.create(
                     question=question, position=option_position, **option_data
                 )
+
+
+# ---------------------------------------------------------------------------
+# US14 — Student exam taking / correction
+# Correct answers (``est_correcte``) are NEVER exposed before submission.
+# ---------------------------------------------------------------------------
+
+
+class StudentOptionSerializer(serializers.ModelSerializer):
+    """An answer option as shown while taking the exam (no correct flag)."""
+
+    class Meta:
+        model = Option
+        fields = ["id", "texte", "position"]
+
+
+class StudentQuestionSerializer(serializers.ModelSerializer):
+    options = StudentOptionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Question
+        fields = ["id", "texte", "theme", "position", "options"]
+
+
+class StudentMockExamListSerializer(serializers.ModelSerializer):
+    certification = serializers.SerializerMethodField()
+    nb_questions = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MockExam
+        fields = [
+            "id",
+            "certification",
+            "titre",
+            "duree_minutes",
+            "note_reussite",
+            "nb_questions",
+        ]
+
+    def get_certification(self, obj):
+        return {
+            "id": obj.certification_id,
+            "code": obj.certification.code,
+            "nom": obj.certification.nom,
+        }
+
+    def get_nb_questions(self, obj):
+        value = getattr(obj, "nb_questions", None)
+        if value is not None:
+            return value
+        return obj.questions.count()
+
+
+class StudentMockExamDetailSerializer(StudentMockExamListSerializer):
+    questions = StudentQuestionSerializer(many=True, read_only=True)
+
+    class Meta(StudentMockExamListSerializer.Meta):
+        fields = StudentMockExamListSerializer.Meta.fields + ["questions"]
+
+
+class AttemptStartSerializer(serializers.ModelSerializer):
+    exam = StudentMockExamDetailSerializer(read_only=True)
+
+    class Meta:
+        model = ExamAttempt
+        fields = ["id", "statut", "started_at", "exam"]
+
+
+class AnswerInputSerializer(serializers.Serializer):
+    question_id = serializers.IntegerField()
+    option_id = serializers.IntegerField(required=False, allow_null=True)
+
+
+class SubmitAnswersSerializer(serializers.Serializer):
+    answers = AnswerInputSerializer(many=True, allow_empty=False)
+
+
+class AttemptCorrectionSerializer(serializers.ModelSerializer):
+    """Full result of a submitted attempt, including the correction."""
+
+    exam = StudentMockExamListSerializer(read_only=True)
+    correction = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ExamAttempt
+        fields = [
+            "id",
+            "statut",
+            "exam",
+            "nb_questions",
+            "nb_correctes",
+            "score",
+            "reussi",
+            "started_at",
+            "submitted_at",
+            "correction",
+        ]
+
+    def get_correction(self, obj):
+        answers = {
+            answer.question_id: answer
+            for answer in obj.answers.select_related("selected_option")
+        }
+        correction = []
+        for question in obj.exam.questions.prefetch_related("options"):
+            correct = next(
+                (option for option in question.options.all() if option.est_correcte),
+                None,
+            )
+            answer = answers.get(question.id)
+            selected = answer.selected_option if answer else None
+            correction.append(
+                {
+                    "question_id": question.id,
+                    "texte": question.texte,
+                    "theme": question.theme,
+                    "explication": question.explication or "",
+                    "selected_option": (
+                        {"id": selected.id, "texte": selected.texte}
+                        if selected
+                        else None
+                    ),
+                    "correct_option": (
+                        {"id": correct.id, "texte": correct.texte}
+                        if correct
+                        else None
+                    ),
+                    "est_correcte": bool(answer and answer.est_correcte),
+                }
+            )
+        return correction
+
+
+class AttemptSummarySerializer(serializers.ModelSerializer):
+    """Compact representation for the student's attempt history."""
+
+    exam = StudentMockExamListSerializer(read_only=True)
+
+    class Meta:
+        model = ExamAttempt
+        fields = [
+            "id",
+            "statut",
+            "exam",
+            "nb_questions",
+            "nb_correctes",
+            "score",
+            "reussi",
+            "started_at",
+            "submitted_at",
+        ]

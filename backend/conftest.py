@@ -36,6 +36,18 @@ def student(db):
 
 
 @pytest.fixture
+def other_student(db):
+    return User.objects.create_user(
+        email="autre@certiup.tn",
+        password=STUDENT_PASSWORD,
+        first_name="Autre",
+        last_name="Etudiant",
+        niveau_etude="ing2",
+        filiere="data_science",
+    )
+
+
+@pytest.fixture
 def admin(db):
     return User.objects.create_superuser(
         email="admin@certiup.tn",
@@ -91,3 +103,42 @@ def certification(make_certification):
         niveau="debutant",
         incluse_bourse=True,
     )
+
+
+@pytest.fixture
+def make_mock_exam(db):
+    """Create a mock exam with ``nb_questions`` questions.
+
+    Each question has three options; the first one is the correct answer.
+    Returns a helper that yields the created ``MockExam``.
+    """
+    from exams.models import MockExam, Option, Question
+
+    counter = {"n": 0}
+
+    def _make(certification, nb_questions=2, note_reussite=70, **kwargs):
+        counter["n"] += 1
+        exam = MockExam.objects.create(
+            certification=certification,
+            titre=kwargs.pop("titre", f"Examen blanc {counter['n']}"),
+            duree_minutes=kwargs.pop("duree_minutes", 30),
+            note_reussite=note_reussite,
+        )
+        for position in range(1, nb_questions + 1):
+            question = Question.objects.create(
+                exam=exam,
+                texte=f"Question {position} ?",
+                theme="Thème",
+                explication=f"Explication {position}.",
+                position=position,
+            )
+            for option_position in range(1, 4):
+                Option.objects.create(
+                    question=question,
+                    texte=f"Q{position} option {option_position}",
+                    est_correcte=(option_position == 1),
+                    position=option_position,
+                )
+        return exam
+
+    return _make

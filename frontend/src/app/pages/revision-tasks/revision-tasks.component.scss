@@ -1,0 +1,95 @@
+.head {
+  margin-bottom: 1.2rem;
+}
+
+.progress-card {
+  margin-bottom: 1.5rem;
+}
+
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #eef2fb;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gradient-primary);
+  transition: width 0.3s ease;
+}
+
+.groups {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.group-date {
+  font-size: 0.95rem;
+  text-transform: capitalize;
+  color: var(--text-muted);
+  margin-bottom: 0.6rem;
+}
+
+.tasks {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+}
+
+.task.done {
+  opacity: 0.72;
+}
+
+.task.done h3 {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
+  padding-top: 0.15rem;
+}
+
+.task-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.task-body {
+  flex: 1;
+}
+
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.task-head h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.task-body p {
+  margin: 0.3rem 0 0.5rem;
+}

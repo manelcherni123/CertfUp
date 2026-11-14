@@ -137,6 +137,140 @@ export interface ExamPayload {
   }[];
 }
 
+// ---------------------------------------------------------------------------
+// US13 — Revision tasks
+// ---------------------------------------------------------------------------
+
+export interface RevisionTask {
+  id: number;
+  titre: string;
+  description: string | null;
+  date_prevue: string;
+  duree_estimee_minutes: number | null;
+  est_terminee: boolean;
+  terminee_le: string | null;
+  position: number;
+  certification: { id: number; code: string; nom: string } | null;
+}
+
+// ---------------------------------------------------------------------------
+// US14 — Mock exam taking and correction
+// ---------------------------------------------------------------------------
+
+export interface StudentOption {
+  id: number;
+  texte: string;
+  position: number;
+}
+
+export interface StudentQuestion {
+  id: number;
+  texte: string;
+  theme: string;
+  position: number;
+  options: StudentOption[];
+}
+
+export interface StudentMockExamSummary {
+  id: number;
+  certification: { id: number; code: string; nom: string };
+  titre: string;
+  duree_minutes: number;
+  note_reussite: number;
+  nb_questions: number;
+}
+
+export interface StudentMockExamDetail extends StudentMockExamSummary {
+  questions: StudentQuestion[];
+}
+
+export interface ExamAttemptStart {
+  id: number;
+  statut: 'en_cours' | 'termine';
+  started_at: string;
+  exam: StudentMockExamDetail;
+}
+
+export interface SubmitAnswer {
+  question_id: number;
+  option_id: number | null;
+}
+
+export interface CorrectionItem {
+  question_id: number;
+  texte: string;
+  theme: string;
+  explication: string;
+  selected_option: { id: number; texte: string } | null;
+  correct_option: { id: number; texte: string } | null;
+  est_correcte: boolean;
+}
+
+export interface ExamAttemptResult {
+  id: number;
+  statut: string;
+  exam: StudentMockExamSummary;
+  nb_questions: number;
+  nb_correctes: number;
+  score: number;
+  reussi: boolean;
+  started_at: string;
+  submitted_at: string;
+  correction: CorrectionItem[];
+}
+
+export interface ExamAttemptSummary {
+  id: number;
+  statut: string;
+  exam: StudentMockExamSummary;
+  nb_questions: number;
+  nb_correctes: number;
+  score: number | null;
+  reussi: boolean | null;
+  started_at: string;
+  submitted_at: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// US15 / US16 — Official certification exam requests
+// ---------------------------------------------------------------------------
+
+export type StatutDemande = 'en_attente' | 'acceptee' | 'refusee';
+
+export interface ExamRequestItem {
+  id: number;
+  statut: StatutDemande;
+  statut_label: string;
+  message: string | null;
+  motif_decision: string | null;
+  created_at: string;
+  updated_at: string;
+  decide_le: string | null;
+  certification: CertificationSummary;
+}
+
+export interface ExamRequestPayload {
+  certification_id: number;
+  message?: string;
+}
+
+export interface AdminExamRequest {
+  id: number;
+  student: {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+  };
+  certification: { id: number; code: string; nom: string };
+  statut: StatutDemande;
+  message: string | null;
+  motif_decision: string | null;
+  created_at: string;
+  updated_at: string;
+  decide_le: string | null;
+}
+
 export interface ApiError {
   detail?: string;
   [field: string]: string | string[] | undefined;

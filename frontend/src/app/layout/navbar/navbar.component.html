@@ -11,10 +11,14 @@
         </a>
         @if (auth.currentUser()?.role === 'student') {
           <a routerLink="/parcours" routerLinkActive="active">Mon parcours</a>
+          <a routerLink="/taches-revision" routerLinkActive="active">Révisions</a>
+          <a routerLink="/examens-blancs" routerLinkActive="active">Examens blancs</a>
+          <a routerLink="/demandes-examen" routerLinkActive="active">Mes demandes</a>
         }
         @if (auth.currentUser()?.role === 'admin') {
           <a routerLink="/admin/certifications" routerLinkActive="active">Certifications</a>
           <a routerLink="/admin/examens-blancs" routerLinkActive="active">Examens blancs</a>
+          <a routerLink="/admin/demandes-examen" routerLinkActive="active">Demandes</a>
         }
       </nav>
       <div class="account">
