@@ -1,0 +1,172 @@
+<div class="head">
+  <div>
+    <h1>Examens blancs</h1>
+    <p class="muted">
+      Créez les examens blancs associés aux certifications du catalogue.
+    </p>
+  </div>
+  <button class="btn btn-primary" (click)="openCreate()">+ Nouvel examen blanc</button>
+</div>
+
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (editorOpen()) {
+  @let d = draft();
+  <div class="surface editor">
+    <h2>{{ d.id ? "Modifier l'examen blanc" : "Nouvel examen blanc" }}</h2>
+
+    @if (formError()) {
+      <div class="alert alert-error">{{ formError() }}</div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Certification</label>
+        <select [(ngModel)]="d.certification_id" [disabled]="!!d.id">
+          <option [ngValue]="null" disabled>Choisir…</option>
+          @for (cert of certifications(); track cert.id) {
+            <option [ngValue]="cert.id">{{ cert.code }} — {{ cert.nom }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label>Titre</label>
+        <input [(ngModel)]="d.titre" placeholder="Ex. Examen blanc Azure Fundamentals" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Durée (minutes)</label>
+        <input type="number" min="1" max="300" [(ngModel)]="d.duree_minutes" />
+      </div>
+      <div class="field">
+        <label>Note de réussite (%)</label>
+        <input type="number" min="0" max="100" [(ngModel)]="d.note_reussite" />
+      </div>
+    </div>
+
+    <h3>Questions</h3>
+
+    <div class="questions">
+      @for (question of d.questions; track question; let qi = $index) {
+        <div class="question-block surface">
+          <div class="q-head">
+            <strong>Question {{ qi + 1 }}</strong>
+            <button
+              class="btn btn-danger btn-sm"
+              (click)="removeQuestion(qi)"
+              [disabled]="d.questions.length <= 1"
+            >
+              Supprimer
+            </button>
+          </div>
+
+          <div class="field">
+            <label>Texte de la question</label>
+            <input [(ngModel)]="question.texte" placeholder="Énoncé de la question" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Thème</label>
+              <input [(ngModel)]="question.theme" placeholder="Ex. Services Azure" />
+            </div>
+            <div class="field">
+              <label>Explication (optionnelle)</label>
+              <input [(ngModel)]="question.explication" placeholder="Justification de la réponse" />
+            </div>
+          </div>
+
+          <label class="options-label">Options</label>
+          @for (option of question.options; track option; let oi = $index) {
+            <div class="option-row">
+              <input
+                type="radio"
+                name="correct-{{ qi }}"
+                [checked]="option.est_correcte"
+                (change)="setCorrect(question, oi)"
+              />
+              <input
+                class="option-text"
+                [(ngModel)]="option.texte"
+                placeholder="Option {{ oi + 1 }}"
+              />
+              <button
+                class="btn btn-ghost btn-sm"
+                (click)="removeOption(question, oi)"
+                [disabled]="question.options.length <= 2"
+              >
+                ✕
+              </button>
+            </div>
+          }
+          <button
+            class="btn btn-ghost btn-sm"
+            (click)="addOption(question)"
+            [disabled]="question.options.length >= 6"
+          >
+            + Ajouter une option
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="editor-actions">
+      <button class="btn btn-ghost" (click)="addQuestion()">+ Ajouter une question</button>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost" (click)="closeEditor()">Annuler</button>
+      <button class="btn btn-primary" (click)="submit()" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : d.id ? 'Enregistrer' : 'Créer' }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (loading()) {
+  <div class="spinner"></div>
+} @else {
+  <div class="table-wrap surface">
+    <table>
+      <thead>
+        <tr>
+          <th>Certification</th>
+          <th>Titre</th>
+          <th>Durée</th>
+          <th>Note</th>
+          <th>Questions</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (exam of exams(); track exam.id) {
+          <tr>
+            <td>
+              <span class="badge badge-primary">{{ exam.certification.code }}</span>
+              <span class="muted">{{ exam.certification.nom }}</span>
+            </td>
+            <td>{{ exam.titre }}</td>
+            <td>{{ exam.duree_minutes }} min</td>
+            <td>{{ exam.note_reussite }} %</td>
+            <td>{{ exam.nb_questions }}</td>
+            <td class="actions">
+              <button class="btn btn-ghost btn-sm" (click)="openEdit(exam)">Modifier</button>
+              <button class="btn btn-danger btn-sm" (click)="remove(exam)">Supprimer</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (nextUrl()) {
+      <div class="more">
+        <button class="btn btn-ghost" (click)="loadMore()">Afficher plus</button>
+      </div>
+    }
+  </div>
+}

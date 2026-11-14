@@ -1,0 +1,2879 @@
+{
+  "meta": {
+    "source_catalogue": "https://tek-up.de/certif/",
+    "page_consultee": "https://tek-up.de/fr-ltc/",
+    "date_consultation": "2026-11-14",
+    "methode": "Relevé du menu « Academia > Certifications » du site officiel tek-up.de (technical by provider / technical by field) et des pages fournisseurs. Les fiches détaillées proviennent des pages officielles des éditeurs.",
+    "frais_tekup": "La page https://tek-up.de/tuition-fees/ indique des frais annuels de 6 980 TND sans préciser si les examens de certification sont inclus : l'inclusion reste « Non renseigné ».",
+    "total_menu": 98,
+    "total": 115
+  },
+  "fournisseurs": {
+    "Linux Professional Institute": {
+      "page_tekup": "https://tek-up.de/linux-professional-institute-2/",
+      "description_tekup": "Le Linux Professional Institute (LPI) propose un programme de certification professionnelle Linux à trois niveaux : LPIC-1, LPIC-2 et LPIC-3."
+    },
+    "Linux Foundation": {
+      "page_tekup": "https://tek-up.de/linux-foundation/"
+    },
+    "Red Hat": {
+      "page_tekup": "https://tek-up.de/redhat/"
+    },
+    "Tekonsult": {
+      "page_tekup": "https://tek-up.de/tekonsult/"
+    },
+    "EC-Council": {
+      "page_tekup": "https://tek-up.de/ec-council-tunisia/",
+      "description_tekup": "TEK-UP se présente comme premier revendeur tunisien agréé EC-Council. Chaque package iLearn comprend un an d'accès aux cours vidéo, un examen de certification et l'accès aux laboratoires iLabs."
+    },
+    "IIB Council": {
+      "page_tekup": "https://tek-up.de/iib-council/"
+    },
+    "Offensive Security": {
+      "page_tekup": "https://tek-up.de/offensive-security/"
+    },
+    "Oracle": {
+      "page_tekup": "https://tek-up.de/oracle/"
+    },
+    "Cisco": {
+      "page_tekup": "https://tek-up.de/cisco/",
+      "description_tekup": "Le programme Cisco Career Certification est organisé en niveaux : Entry, Associate, Professional, Expert et Architect."
+    },
+    "Huawei": {
+      "page_tekup": "https://tek-up.de/huawei/",
+      "description_tekup": "TEK-UP participe au programme HAINA, partenariat Huawei qui permet d'intégrer les formations et certifications Huawei au cursus."
+    },
+    "Google Developers": {
+      "page_tekup": "https://tek-up.de/google-developers/"
+    },
+    "Juniper": {
+      "page_tekup": "https://tek-up.de/juniper/"
+    },
+    "Microsoft": {
+      "page_tekup": "https://tek-up.de/microsoft-its/"
+    },
+    "Microsoft ITS": {
+      "page_tekup": "https://tek-up.de/microsoft-its/"
+    },
+    "Amazon Web Services": {
+      "page_tekup": "https://tek-up.de/amazon-certif/"
+    },
+    "Python Institute": {
+      "page_tekup": "https://tek-up.de/python-institute/"
+    },
+    "Palo Alto Networks": {
+      "page_tekup": "https://tek-up.de/palo-alto/"
+    },
+    "Fortinet": {
+      "page_tekup": "https://tek-up.de/fortinet-2/"
+    }
+  },
+  "certifications": [
+    {
+      "ref": "AWS-MLS",
+      "nom": "AWS Certified Machine Learning – Specialty",
+      "libelle_tekup": "Aws Machine Learning specialty",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "ia_data",
+      "sous_domaine": "IA, Machine Learning et Data Science (cloud)",
+      "categorie_tekup": "Cloud technologies > AI/ML & Data science",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-machine-learning-specialty/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AI-900",
+      "nom": "Microsoft Azure AI Fundamentals",
+      "libelle_tekup": "Azure AI 900",
+      "fournisseur": "Microsoft",
+      "domaine": "ia_data",
+      "sous_domaine": "IA, Machine Learning et Data Science (cloud)",
+      "categorie_tekup": "Cloud technologies > AI/ML & Data science",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/ai-900",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "AI-900",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "AI-900"
+      ],
+      "detail": "AI-900"
+    },
+    {
+      "ref": "DP-100",
+      "nom": "Examen Microsoft DP-100",
+      "libelle_tekup": "DP-100",
+      "fournisseur": "Microsoft",
+      "domaine": "ia_data",
+      "sous_domaine": "IA, Machine Learning et Data Science (cloud)",
+      "categorie_tekup": "Cloud technologies > AI/ML & Data science",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/dp-100",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "DP-100",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AWS-DVA",
+      "nom": "AWS Certified Developer – Associate",
+      "libelle_tekup": "AWS Developer Associate",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "cloud",
+      "sous_domaine": "Développement et gestion d'applications cloud",
+      "categorie_tekup": "Cloud technologies > Applications development and management",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-developer-associate/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CKAD",
+      "nom": "Certified Kubernetes Application Developer (CKAD)",
+      "libelle_tekup": "CKAD",
+      "fournisseur": "Linux Foundation",
+      "domaine": "cloud",
+      "sous_domaine": "Cloud et conteneurs",
+      "categorie_tekup": "Cloud technologies > Cloud & containers",
+      "source_url": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+      "provider_url": "https://tek-up.de/linux-foundation/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CKA",
+      "nom": "Certified Kubernetes Administrator (CKA)",
+      "libelle_tekup": "CKA",
+      "fournisseur": "Linux Foundation",
+      "domaine": "cloud",
+      "sous_domaine": "Cloud et conteneurs",
+      "categorie_tekup": "Cloud technologies > Cloud & containers",
+      "source_url": "https://www.cncf.io/certification/cka/",
+      "provider_url": "https://tek-up.de/linux-foundation/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "DCA",
+      "nom": "Docker Certified Associate (DCA)",
+      "libelle_tekup": "Docker certified associate",
+      "fournisseur": "Mirantis",
+      "domaine": "cloud",
+      "sous_domaine": "Cloud et conteneurs",
+      "categorie_tekup": "Cloud technologies > Cloud & containers",
+      "source_url": "https://training.mirantis.com/certification/dca-certification-exam/",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AWS-SAA",
+      "nom": "AWS Certified Solutions Architect – Associate",
+      "libelle_tekup": "AWS Solution Architect Associate",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-solutions-architect-associate/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "AWS-SAA"
+      ]
+    },
+    {
+      "ref": "AWS-CCP",
+      "nom": "AWS Certified Cloud Practitioner",
+      "libelle_tekup": "Aws certified cloud practitioner",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-cloud-practitioner/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": "CLF-C02",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "AWS-CP"
+      ],
+      "detail": "AWS-CCP"
+    },
+    {
+      "ref": "AWS-SAP",
+      "nom": "AWS Certified Solutions Architect – Professional",
+      "libelle_tekup": "AWS Certified Solutions Architect - Professional",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-solutions-architect-professional/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-CLOUD",
+      "nom": "HCIA-Cloud Computing",
+      "libelle_tekup": "HACIA Cloud Computing",
+      "fournisseur": "Huawei",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=645&authenticationLevel=CTYPE_CARE_HCIA&technicalField=PSC&version=5.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "JNCIA-CLOUD",
+      "nom": "JNCIA-Cloud",
+      "libelle_tekup": "JNCIA-Cloud",
+      "fournisseur": "Juniper",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://www.juniper.net/us/en/training/certification/tracks/cloud/jncia-cloud.html",
+      "provider_url": "https://tek-up.de/juniper/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AZ-900",
+      "nom": "Microsoft Azure Fundamentals",
+      "libelle_tekup": "Azure 900",
+      "fournisseur": "Microsoft",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/az-900",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "AZ-900",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "AZ-900"
+      ],
+      "detail": "AZ-900"
+    },
+    {
+      "ref": "AZ-104",
+      "nom": "Examen Microsoft AZ-104",
+      "libelle_tekup": "Azure 104",
+      "fournisseur": "Microsoft",
+      "domaine": "cloud",
+      "sous_domaine": "Administration cloud",
+      "categorie_tekup": "Cloud technologies > Cloud administration",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/az-104",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "AZ-104",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "AZ-104"
+      ]
+    },
+    {
+      "ref": "DP-203",
+      "nom": "Examen Microsoft DP-203",
+      "libelle_tekup": "DP-203",
+      "fournisseur": "Microsoft",
+      "domaine": "ia_data",
+      "sous_domaine": "Ingénierie et analyse de données",
+      "categorie_tekup": "Cloud technologies > Data engineering and analytics",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/dp-203",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "DP-203",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AWS-DAS",
+      "nom": "AWS Certified Data Analytics – Specialty",
+      "libelle_tekup": "AWS Certified Data Analytics - Specialty",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "ia_data",
+      "sous_domaine": "Ingénierie et analyse de données",
+      "categorie_tekup": "Cloud technologies > Data engineering and analytics",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-data-analytics-specialty/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "DA-100",
+      "nom": "Examen Microsoft DA-100",
+      "libelle_tekup": "DA-100",
+      "fournisseur": "Microsoft",
+      "domaine": "ia_data",
+      "sous_domaine": "Ingénierie et analyse de données",
+      "categorie_tekup": "Cloud technologies > Data engineering and analytics",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/da-100",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "DA-100",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "PL-300",
+      "nom": "Examen Microsoft PL-300",
+      "libelle_tekup": "PL-300",
+      "fournisseur": "Microsoft",
+      "domaine": "ia_data",
+      "sous_domaine": "Ingénierie et analyse de données",
+      "categorie_tekup": "Cloud technologies > Data engineering and analytics",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/pl-300",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "PL-300",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "DP-900",
+      "nom": "Microsoft Azure Data Fundamentals",
+      "libelle_tekup": "DP-900",
+      "fournisseur": "Microsoft",
+      "domaine": "bases_de_donnees",
+      "sous_domaine": "Administration de bases de données (cloud)",
+      "categorie_tekup": "Cloud technologies > DB administration",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/dp-900",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "DP-900",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "DP-900"
+      ],
+      "detail": "DP-900"
+    },
+    {
+      "ref": "AWS-DOP",
+      "nom": "AWS Certified DevOps Engineer – Professional",
+      "libelle_tekup": "AWS Certified DevOps Engineer",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "devops",
+      "sous_domaine": "DevOps et automatisation (cloud)",
+      "categorie_tekup": "Cloud technologies > Devops & automation",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-devops-engineer-professional/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AWS-SCS",
+      "nom": "AWS Certified Security – Specialty",
+      "libelle_tekup": "AWS Certified Security – Specialty",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité des systèmes d'information (cloud)",
+      "categorie_tekup": "Cloud technologies > Information systems security",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-security-specialty/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AZ-500",
+      "nom": "Examen Microsoft AZ-500",
+      "libelle_tekup": "Azure 500",
+      "fournisseur": "Microsoft",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité des systèmes d'information (cloud)",
+      "categorie_tekup": "Cloud technologies > Information systems security",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/az-500",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "AZ-500",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "SC-900",
+      "nom": "Examen Microsoft SC-900",
+      "libelle_tekup": "SC-900",
+      "fournisseur": "Microsoft",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité des systèmes d'information (cloud)",
+      "categorie_tekup": "Cloud technologies > Information systems security",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/sc-900",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "SC-900",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "SC-200",
+      "nom": "Examen Microsoft SC-200",
+      "libelle_tekup": "SC-200",
+      "fournisseur": "Microsoft",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité des systèmes d'information (cloud)",
+      "categorie_tekup": "Cloud technologies > Information systems security",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/sc-200",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "SC-200",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AWS-SOA",
+      "nom": "AWS Certified SysOps Administrator – Associate",
+      "libelle_tekup": "AWS Certified SysOps Administrator",
+      "fournisseur": "Amazon Web Services",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système et opérations IT",
+      "categorie_tekup": "Cloud technologies > System administration and IT operations",
+      "source_url": "https://aws.amazon.com/fr/certification/certified-sysops-admin-associate/",
+      "provider_url": "https://tek-up.de/amazon-certif/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-AI",
+      "nom": "HCIA-AI",
+      "libelle_tekup": "HCIA AI",
+      "fournisseur": "Huawei",
+      "domaine": "ia_data",
+      "sous_domaine": "Intelligence artificielle",
+      "categorie_tekup": "Data engineering > Artificial intelligence",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=345&authenticationLevel=CTYPE_CARE_HCIA&technicalField=PSC&version=3.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIP-AI",
+      "nom": "HCIP-AI",
+      "libelle_tekup": "HCIP AI",
+      "fournisseur": "Huawei",
+      "domaine": "ia_data",
+      "sous_domaine": "Intelligence artificielle",
+      "categorie_tekup": "Data engineering > Artificial intelligence",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=275&authenticationLevel=CTYPE_CARE_HCIP&technicalField=PSC&version=2.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-BIGDATA",
+      "nom": "HCIA-Big Data",
+      "libelle_tekup": "HCIA BIG DATA",
+      "fournisseur": "Huawei",
+      "domaine": "ia_data",
+      "sous_domaine": "Big Data",
+      "categorie_tekup": "Data engineering > Big data",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=411&authenticationLevel=CTYPE_CARE_HCIA&technicalField=PSC&version=3.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CJE",
+      "nom": "Certified Jenkins Engineer (CJE)",
+      "libelle_tekup": "Jenkins Engineer - CJE",
+      "fournisseur": "CloudBees",
+      "domaine": "devops",
+      "sous_domaine": "DevOps et automatisation",
+      "categorie_tekup": "Devops & automation > Devops & automation",
+      "source_url": "https://www.cloudbees.com/jenkins/certification",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "TERRAFORM-ASSOC",
+      "nom": "HashiCorp Terraform Associate",
+      "libelle_tekup": "Terraform Associate",
+      "fournisseur": "HashiCorp",
+      "domaine": "devops",
+      "sous_domaine": "DevOps et automatisation",
+      "categorie_tekup": "Devops & automation > Devops & automation",
+      "source_url": "https://www.hashicorp.com/certification/terraform-associate",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ORACLE-SQL-EXPERT",
+      "nom": "Oracle Database SQL Expert",
+      "libelle_tekup": "Database SQL Expert",
+      "fournisseur": "Oracle",
+      "domaine": "bases_de_donnees",
+      "sous_domaine": "Administration de bases de données",
+      "categorie_tekup": "Information systems administration > DB administration",
+      "source_url": "https://education.oracle.com/oracle-database-sql-certified-associate/trackp_457",
+      "provider_url": "https://tek-up.de/oracle/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "note": "Le site TEK-UP renvoie vers la même page officielle que « Database Associate »."
+    },
+    {
+      "ref": "1Z0-144",
+      "nom": "Oracle Database 11g : Program with PL/SQL",
+      "libelle_tekup": "Database PL/SQL 11g 1z0-144",
+      "fournisseur": "Oracle",
+      "domaine": "bases_de_donnees",
+      "sous_domaine": "Administration de bases de données",
+      "categorie_tekup": "Information systems administration > DB administration",
+      "source_url": "https://education.oracle.com/oracle-database-11g-program-with-pl-sql/pexam_1Z0-144",
+      "provider_url": "https://tek-up.de/oracle/",
+      "code_examen": "1Z0-144",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ORACLE-DB-ASSOC",
+      "nom": "Oracle Database SQL Certified Associate",
+      "libelle_tekup": "Database Associate",
+      "fournisseur": "Oracle",
+      "domaine": "bases_de_donnees",
+      "sous_domaine": "Administration de bases de données",
+      "categorie_tekup": "Information systems administration > DB administration",
+      "source_url": "https://education.oracle.com/oracle-database-sql-certified-associate/trackp_457",
+      "provider_url": "https://tek-up.de/oracle/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CCNA",
+      "nom": "Cisco Certified Network Associate (CCNA)",
+      "libelle_tekup": "CCNA",
+      "fournisseur": "Cisco",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://www.cisco.com/c/en/us/training-events/training-certifications/exams/current-list/ccna-200-301.html",
+      "provider_url": "https://tek-up.de/cisco/",
+      "code_examen": "200-301",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "CCNA"
+      ],
+      "detail": "CCNA"
+    },
+    {
+      "ref": "CCNP-ENARSI",
+      "nom": "CCNP ENARSI",
+      "libelle_tekup": "CCNP ENARSI",
+      "fournisseur": "Cisco",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://www.cisco.com/c/en/us/training-events/training-certifications/exams/current-list/enarsi-300-410.html",
+      "provider_url": "https://tek-up.de/cisco/",
+      "code_examen": "300-410",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CCNP-ENCOR",
+      "nom": "CCNP ENCOR",
+      "libelle_tekup": "CCNP ENCOR",
+      "fournisseur": "Cisco",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://www.cisco.com/c/en/us/training-events/training-certifications/exams/current-list/encor-350-401.html",
+      "provider_url": "https://tek-up.de/cisco/",
+      "code_examen": "350-401",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-DATACOM",
+      "nom": "HCIA-Datacom",
+      "libelle_tekup": "HCIA DATACOM",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=287&authenticationLevel=CTYPE_CARE_HCIA&technicalField=IIC&version=1.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-WLAN",
+      "nom": "HCIA-WLAN",
+      "libelle_tekup": "HCIA WLAN",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?&certifiedProductId=377&authenticationLevel=CTYPE_CARE_HCIA&technicalField=IIC&version=3.0&",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIP-RS",
+      "nom": "HCIP-R&S",
+      "libelle_tekup": "HCIP R&S",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=445&authenticationLevel=CTYPE_CARE_HCIE&technicalField=IIC&version=3.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-RS",
+      "nom": "HCIA-R&S",
+      "libelle_tekup": "HCIA R&S",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?&certifiedProductId=287&authenticationLevel=CTYPE_CARE_HCIA&technicalField=IIC&version=1.0&",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "note": "Le site TEK-UP renvoie vers la même page officielle que « HCIA DATACOM »."
+    },
+    {
+      "ref": "JNCIA-JUNOS",
+      "nom": "JNCIA-Junos",
+      "libelle_tekup": "JNCIA-Junos",
+      "fournisseur": "Juniper",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://www.juniper.net/us/en/training/certification/tracks/junos/jncia-junos.html",
+      "provider_url": "https://tek-up.de/juniper/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "JNCDA",
+      "nom": "Juniper Design (JNCDA)",
+      "libelle_tekup": "Juniper Design",
+      "fournisseur": "Juniper",
+      "domaine": "reseaux",
+      "sous_domaine": "Administration réseau",
+      "categorie_tekup": "Information systems administration > Network administration",
+      "source_url": "https://www.juniper.net/us/en/training/certification/tracks/design/jncda.html",
+      "provider_url": "https://tek-up.de/juniper/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LPI101",
+      "nom": "LPIC-1 — Examen LPI101",
+      "libelle_tekup": "LPI101",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/fr/our-certifications/lpic-1-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "LPI-1"
+      ]
+    },
+    {
+      "ref": "LPI102",
+      "nom": "LPIC-1 — Examen LPI102",
+      "libelle_tekup": "LPI102",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/fr/our-certifications/lpic-1-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LPI201",
+      "nom": "LPIC-2 — Examen LPI201",
+      "libelle_tekup": "LPI201",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/our-certifications/lpic-2-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LPI202",
+      "nom": "LPIC-2 — Examen LPI202",
+      "libelle_tekup": "LPI202",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/our-certifications/lpic-2-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LPI303",
+      "nom": "LPIC-3 — Examen LPI303",
+      "libelle_tekup": "LPI303",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/our-certifications/lpic-3-306-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LPI304",
+      "nom": "LPIC-3 — Examen LPI304",
+      "libelle_tekup": "LPI304",
+      "fournisseur": "Linux Professional Institute",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.lpi.org/our-certifications/lpic-3-306-overview",
+      "provider_url": "https://tek-up.de/linux-professional-institute-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "LFCS",
+      "nom": "Linux Foundation Certified System Administrator (LFCS)",
+      "libelle_tekup": "LFCS",
+      "fournisseur": "Linux Foundation",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/",
+      "provider_url": "https://tek-up.de/linux-foundation/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "RHCE",
+      "nom": "Red Hat Certified Engineer (RHCE)",
+      "libelle_tekup": "RHCE EX-294",
+      "fournisseur": "Red Hat",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.redhat.com/fr/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux-8",
+      "provider_url": "https://tek-up.de/redhat/",
+      "code_examen": "EX294",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "RHCSA",
+      "nom": "Red Hat Certified System Administrator (RHCSA)",
+      "libelle_tekup": "RHCSA EX-200",
+      "fournisseur": "Red Hat",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.redhat.com/fr/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam",
+      "provider_url": "https://tek-up.de/redhat/",
+      "code_examen": "EX200",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "EX180",
+      "nom": "Red Hat EX-180",
+      "libelle_tekup": "EX-180",
+      "fournisseur": "Red Hat",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.redhat.com/fr/services/training/pe180-preliminary-exam-containers-kubernetes-openshift",
+      "provider_url": "https://tek-up.de/redhat/",
+      "code_examen": "EX180",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "EX280",
+      "nom": "Red Hat EX-280",
+      "libelle_tekup": "EX-280",
+      "fournisseur": "Red Hat",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://www.redhat.com/fr/services/training/ex280-red-hat-certificate-expertise-platform-service-exam",
+      "provider_url": "https://tek-up.de/redhat/",
+      "code_examen": "EX280",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "70-740",
+      "nom": "Examen Microsoft 70-740",
+      "libelle_tekup": "70-740",
+      "fournisseur": "Microsoft",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://learn.microsoft.com/fr-fr/certifications/exams/70-740",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "70-740",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "70-741",
+      "nom": "Examen Microsoft 70-741",
+      "libelle_tekup": "70-741",
+      "fournisseur": "Microsoft",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/70-741",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "70-741",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "70-742",
+      "nom": "Examen Microsoft 70-742",
+      "libelle_tekup": "70-742",
+      "fournisseur": "Microsoft",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Administration système",
+      "categorie_tekup": "Information systems administration > System administration",
+      "source_url": "https://learn.microsoft.com/en-us/certifications/exams/70-742",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": "70-742",
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ISO27001-LI",
+      "nom": "PECB ISO/IEC 27001 Lead Implementer",
+      "libelle_tekup": "Iso 27001 lead implementer",
+      "fournisseur": "PECB",
+      "domaine": "gouvernance",
+      "sous_domaine": "Management de la sécurité de l'information",
+      "categorie_tekup": "Information systems management, audit and governance > Information security management",
+      "source_url": "https://pecb.com/fr/education-and-certification-for-individuals/iso-iec-27001/iso-iec-27001-lead-implementer",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ISO27001-LA",
+      "nom": "PECB ISO/IEC 27001 Lead Auditor",
+      "libelle_tekup": "Iso 27001 lead auditor",
+      "fournisseur": "PECB",
+      "domaine": "gouvernance",
+      "sous_domaine": "Management de la sécurité de l'information",
+      "categorie_tekup": "Information systems management, audit and governance > Information security management",
+      "source_url": "https://pecb.com/fr/education-and-certification-for-individuals/iso-iec-27001/iso-iec-27001-lead-auditor",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ISO27001-F",
+      "nom": "PECB ISO/IEC 27001 Foundation",
+      "libelle_tekup": "ISO/IEC 27001 Foundation",
+      "fournisseur": "PECB",
+      "domaine": "gouvernance",
+      "sous_domaine": "Management de la sécurité de l'information",
+      "categorie_tekup": "Information systems management, audit and governance > Information security management",
+      "source_url": "https://pecb.com/fr/education-and-certification-for-individuals/iso-iec-27001/iso-iec-27001-foundation",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ISO27005-RM",
+      "nom": "PECB ISO/IEC 27005 Risk Manager",
+      "libelle_tekup": "ISO/CEI 27005 Risk",
+      "fournisseur": "PECB",
+      "domaine": "gouvernance",
+      "sous_domaine": "Management de la sécurité de l'information",
+      "categorie_tekup": "Information systems management, audit and governance > Information security management",
+      "source_url": "https://pecb.com/fr/education-and-certification-for-individuals/iso-iec-27005/iso-iec-27005-risk-manager",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "COBIT-F",
+      "nom": "COBIT Foundation",
+      "libelle_tekup": "Cobit foundation",
+      "fournisseur": "ISACA",
+      "domaine": "gouvernance",
+      "sous_domaine": "Management et gouvernance IT",
+      "categorie_tekup": "Information systems management, audit and governance > IT management and governance",
+      "source_url": "https://www.isaca.org/credentialing/cobit/cobit-foundation",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "ITIL4-F",
+      "nom": "ITIL 4 Foundation",
+      "libelle_tekup": "ITIL foundation",
+      "fournisseur": "AXELOS",
+      "domaine": "gouvernance",
+      "sous_domaine": "Gestion des services IT",
+      "categorie_tekup": "Information systems management, audit and governance > IT service management",
+      "source_url": "https://www.axelos.com/certifications/itil-service-management/itil-4-foundation/",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CND",
+      "nom": "Certified Network Defender (CND)",
+      "libelle_tekup": "CND",
+      "fournisseur": "EC-Council",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité défensive (Blue Team)",
+      "categorie_tekup": "Information systems security > Defensive security/blue team",
+      "source_url": "https://www.eccouncil.org/programs/certified-network-defender-cnd-fr/",
+      "provider_url": "https://tek-up.de/ec-council-tunisia/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CHFI",
+      "nom": "Computer Hacking Forensic Investigator (CHFI)",
+      "libelle_tekup": "CHFI",
+      "fournisseur": "EC-Council",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité défensive (Blue Team)",
+      "categorie_tekup": "Information systems security > Defensive security/blue team",
+      "source_url": "https://www.eccouncil.org/programs/computer-hacking-forensic-investigator-chfi/",
+      "provider_url": "https://tek-up.de/ec-council-tunisia/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "NSE7",
+      "nom": "Fortinet NSE 7",
+      "libelle_tekup": "NSE 7",
+      "fournisseur": "Fortinet",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://training.fortinet.com/local/staticpage/view.php?page=nse_7",
+      "provider_url": "https://tek-up.de/fortinet-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "NSE5",
+      "nom": "Fortinet NSE 5",
+      "libelle_tekup": "NSE 5",
+      "fournisseur": "Fortinet",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://training.fortinet.com/local/staticpage/view.php?page=nse_5",
+      "provider_url": "https://tek-up.de/fortinet-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "NSE4",
+      "nom": "Fortinet NSE 4",
+      "libelle_tekup": "NSE 4",
+      "fournisseur": "Fortinet",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://training.fortinet.com/local/staticpage/view.php?page=nse_4",
+      "provider_url": "https://tek-up.de/fortinet-2/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "HCIA-SECURITY",
+      "nom": "HCIA-Security",
+      "libelle_tekup": "HCIA Security",
+      "fournisseur": "Huawei",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?certifiedProductId=603&authenticationLevel=CTYPE_CARE_HCIA&technicalField=IIC&version=4.0",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "PCCSA",
+      "nom": "Palo Alto Networks PCCSA",
+      "libelle_tekup": "PCCSA",
+      "fournisseur": "Palo Alto Networks",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://live.paloaltonetworks.com/t5/blogs/get-certified-in-cybersecurity-pcnse-pcnsa-pccsa/ba-p/242781",
+      "provider_url": "https://tek-up.de/palo-alto/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "PCNSA",
+      "nom": "Palo Alto Networks PCNSA",
+      "libelle_tekup": "PCNSA",
+      "fournisseur": "Palo Alto Networks",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://live.paloaltonetworks.com/t5/blogs/get-certified-in-cybersecurity-pcnse-pcnsa-pccsa/ba-p/242781",
+      "provider_url": "https://tek-up.de/palo-alto/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "JNCIA-SEC",
+      "nom": "JNCIA-SEC",
+      "libelle_tekup": "JNCIA-SEC",
+      "fournisseur": "Juniper",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://www.juniper.net/us/en/training/certification/tracks/security/jncia-sec.html",
+      "provider_url": "https://tek-up.de/juniper/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "JNCIS-SEC",
+      "nom": "JNCIS-SEC",
+      "libelle_tekup": "JNCIS-SEC",
+      "fournisseur": "Juniper",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité réseau",
+      "categorie_tekup": "Information systems security > Network security",
+      "source_url": "https://www.juniper.net/us/en/training/certification/tracks/security/jncis-sec.html",
+      "provider_url": "https://tek-up.de/juniper/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "EJPT",
+      "nom": "eJPT",
+      "libelle_tekup": "eJPT",
+      "fournisseur": "eLearnSecurity (INE)",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://elearnsecurity.com/product/ejpt-certification/",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "OSCP",
+      "nom": "OSCP",
+      "libelle_tekup": "OSCP",
+      "fournisseur": "Offensive Security",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://www.offensive-security.com/pwk-oscp/",
+      "provider_url": "https://tek-up.de/offensive-security/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "OSCE",
+      "nom": "OSCE",
+      "libelle_tekup": "OSCE",
+      "fournisseur": "Offensive Security",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://www.offensive-security.com/ctp-osce/",
+      "provider_url": "https://tek-up.de/offensive-security/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "OSWP",
+      "nom": "OSWP",
+      "libelle_tekup": "OSWP",
+      "fournisseur": "Offensive Security",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://www.offensive-security.com/offsec/oscp-osce-oswp-review/",
+      "provider_url": "https://tek-up.de/offensive-security/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "CEH",
+      "nom": "Certified Ethical Hacker (C|EH)",
+      "libelle_tekup": "C-EH",
+      "fournisseur": "EC-Council",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://www.eccouncil.org/programs/certified-ethical-hacker-ceh-fr/",
+      "provider_url": "https://tek-up.de/ec-council-tunisia/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "CEH"
+      ]
+    },
+    {
+      "ref": "CRTP",
+      "nom": "CRTP",
+      "libelle_tekup": "CRTP",
+      "fournisseur": "Altered Security",
+      "domaine": "securite",
+      "sous_domaine": "Sécurité offensive (Red Team)",
+      "categorie_tekup": "Information systems security > Offensive security/red team",
+      "source_url": "https://www.credential.net/group/140735",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "note": "Le lien TEK-UP pointe vers une page de vérification Credential.net."
+    },
+    {
+      "ref": "PSM-I",
+      "nom": "Professional Scrum Master I (PSM I)",
+      "libelle_tekup": "PSM 1",
+      "fournisseur": "Scrum.org",
+      "domaine": "gestion_projet",
+      "sous_domaine": "Gestion de projet agile",
+      "categorie_tekup": "Project management > Project management",
+      "source_url": "https://www.scrum.org/assessments/professional-scrum-master-i-certification",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "detail": "PSM-I"
+    },
+    {
+      "ref": "PSM-II",
+      "nom": "Professional Scrum Master II (PSM II)",
+      "libelle_tekup": "PSM 2",
+      "fournisseur": "Scrum.org",
+      "domaine": "gestion_projet",
+      "sous_domaine": "Gestion de projet agile",
+      "categorie_tekup": "Project management > Project management",
+      "source_url": "https://www.scrum.org/assessments/professional-scrum-master-ii-certification",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "PSPO-I",
+      "nom": "Professional Scrum Product Owner I (PSPO I)",
+      "libelle_tekup": "PSPO 1",
+      "fournisseur": "Scrum.org",
+      "domaine": "gestion_projet",
+      "sous_domaine": "Gestion de projet agile",
+      "categorie_tekup": "Project management > Project management",
+      "source_url": "https://www.scrum.org/assessments/professional-scrum-product-owner-i-certification",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "SCRUMSTUDY",
+      "nom": "SCRUMstudy",
+      "libelle_tekup": "SCRUMstudy",
+      "fournisseur": "SCRUMstudy",
+      "domaine": "gestion_projet",
+      "sous_domaine": "Gestion de projet agile",
+      "categorie_tekup": "Project management > Project management",
+      "source_url": "https://www.scrumstudy.com/",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "SDC",
+      "nom": "Scrum Developer Certified (SDC)",
+      "libelle_tekup": "scrum developer certified",
+      "fournisseur": "SCRUMstudy",
+      "domaine": "gestion_projet",
+      "sous_domaine": "Gestion de projet agile",
+      "categorie_tekup": "Project management > Project management",
+      "source_url": "https://www.scrumstudy.com/certification/scrum-developer-certification",
+      "provider_url": null,
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "AAD",
+      "nom": "Associate Android Developer",
+      "libelle_tekup": "Android Associate Developer",
+      "fournisseur": "Google Developers",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Android",
+      "categorie_tekup": "Software programming > Android",
+      "source_url": "https://developers.google.com/certification/associate-android-developer",
+      "provider_url": "https://tek-up.de/google-developers/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "GOOGLE-APPDEV",
+      "nom": "Application Developer (Google Developers)",
+      "libelle_tekup": "Application developper",
+      "fournisseur": "Google Developers",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Android",
+      "categorie_tekup": "Software programming > Android",
+      "source_url": "https://developers.google.com/certification/associate-android-developer",
+      "provider_url": "https://tek-up.de/google-developers/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "note": "Le site TEK-UP renvoie vers la même page officielle que « Android Associate Developer »."
+    },
+    {
+      "ref": "OCA-JAVA",
+      "nom": "Oracle Certified Associate, Java SE 8 Programmer",
+      "libelle_tekup": "OCA Java",
+      "fournisseur": "Oracle",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Java",
+      "categorie_tekup": "Software programming > Java",
+      "source_url": "https://education.oracle.com/oracle-certified-associate-java-se-8-programmer/trackp_333",
+      "provider_url": "https://tek-up.de/oracle/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "OCP-JAVA",
+      "nom": "Oracle Certified Professional, Java (OCP)",
+      "libelle_tekup": "OCP Java",
+      "fournisseur": "Oracle",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Java",
+      "categorie_tekup": "Software programming > Java",
+      "source_url": "https://education.oracle.com/fr/catalogue-de-produits-outrackpath-trackp_357/trackp_357",
+      "provider_url": "https://tek-up.de/oracle/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "PCAP",
+      "nom": "PCAP™ – Certified Associate Python Programmer",
+      "libelle_tekup": "PCAP",
+      "fournisseur": "Python Institute",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Python",
+      "categorie_tekup": "Software programming > Python",
+      "source_url": "https://pythoninstitute.org/pcap",
+      "provider_url": "https://tek-up.de/python-institute/",
+      "code_examen": "PCAP-31-04",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "PCAP"
+      ],
+      "detail": "PCAP"
+    },
+    {
+      "ref": "PCEP",
+      "nom": "PCEP™ – Certified Entry-Level Python Programmer",
+      "libelle_tekup": "PCEP",
+      "fournisseur": "Python Institute",
+      "domaine": "developpement",
+      "sous_domaine": "Développement Python",
+      "categorie_tekup": "Software programming > Python",
+      "source_url": "https://pythoninstitute.org/pcep",
+      "provider_url": "https://tek-up.de/python-institute/",
+      "code_examen": "PCEP-30-03",
+      "source_catalogue": "https://tek-up.de/certif/",
+      "legacy_codes": [
+        "PCEP"
+      ],
+      "detail": "PCEP"
+    },
+    {
+      "ref": "HCIA-STORAGE",
+      "nom": "HCIA-Storage",
+      "libelle_tekup": "HCIA Storage",
+      "fournisseur": "Huawei",
+      "domaine": "stockage",
+      "sous_domaine": "Technologies de stockage",
+      "categorie_tekup": "Storage technologies > Storage technologies",
+      "source_url": "https://e.huawei.com/en/talent/#/cert/product-details?&certifiedProductId=349&authenticationLevel=CTYPE_CARE_HCIA&technicalField=IIC&version=4.5&",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/"
+    },
+    {
+      "ref": "TCLS-1",
+      "nom": "Tekonsult TCLS-1",
+      "libelle_tekup": "TCLS-1",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCLS-2",
+      "nom": "Tekonsult TCLS-2",
+      "libelle_tekup": "TCLS-2",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCLS-3",
+      "nom": "Tekonsult TCLS-3",
+      "libelle_tekup": "TCLS-3",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCIS-1",
+      "nom": "Tekonsult TCIS-1",
+      "libelle_tekup": "TCIS-1",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCIS-2",
+      "nom": "Tekonsult TCIS-2",
+      "libelle_tekup": "TCIS-2",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCBAS-1",
+      "nom": "Tekonsult TCBAS-1",
+      "libelle_tekup": "TCBAS-1",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCOTS-1",
+      "nom": "Tekonsult TCOTS-1",
+      "libelle_tekup": "TCOTS-1",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "TCOTS-2",
+      "nom": "Tekonsult TCOTS-2",
+      "libelle_tekup": "TCOTS-2",
+      "fournisseur": "Tekonsult",
+      "domaine": "telecom",
+      "sous_domaine": "Télécommunications",
+      "categorie_tekup": "Telecom",
+      "source_url": "https://tek-up.de/tekonsult/",
+      "provider_url": "https://tek-up.de/tekonsult/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/certif/",
+      "ressources": [
+        {
+          "titre": "TEKonsult Certification Program (PDF)",
+          "type_ressource": "document",
+          "url": "https://tek-up.de/wp-content/uploads/2019/06/TEKonsult-Certification-Program-1.pdf",
+          "source": "Site officiel TEK-UP"
+        }
+      ]
+    },
+    {
+      "ref": "CBP",
+      "nom": "Certified Blockchain Professional (C|BP)",
+      "libelle_tekup": "C|BP",
+      "fournisseur": "IIB Council",
+      "domaine": "developpement",
+      "sous_domaine": "Blockchain",
+      "categorie_tekup": "Page fournisseur IIB Council",
+      "source_url": "https://tek-up.de/iib-council/",
+      "description": "Certification de l'IIB Council destinée aux professionnels de la blockchain. Selon la page TEK-UP, elle démontre la capacité à construire et déployer des réseaux et technologies blockchain ; elle s'obtient en réussissant les examens C|BP.",
+      "provenance_description": "https://tek-up.de/iib-council/",
+      "provider_url": "https://tek-up.de/iib-council/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/iib-council/"
+    },
+    {
+      "ref": "HCNA",
+      "nom": "Huawei Certified Network Associate (HCNA)",
+      "libelle_tekup": "HCNA",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Réseaux d'accès et DataCom",
+      "categorie_tekup": "Page fournisseur Huawei",
+      "source_url": "https://tek-up.de/huawei/",
+      "description": "Selon la page TEK-UP, l'examen couvre les bases théoriques xDSL, ATM, GPON, EPON et DataCom, ainsi que l'installation matérielle, l'usage de la ligne de commande et la supervision réseau avec SNMP.",
+      "provenance_description": "https://tek-up.de/huawei/",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/huawei/"
+    },
+    {
+      "ref": "HCNP",
+      "nom": "Huawei Certified Network Professional (HCNP)",
+      "libelle_tekup": "HCNP",
+      "fournisseur": "Huawei",
+      "domaine": "reseaux",
+      "sous_domaine": "Réseaux IP",
+      "categorie_tekup": "Page fournisseur Huawei",
+      "source_url": "https://tek-up.de/huawei/",
+      "description": "Certification de niveau intermédiaire, selon la page TEK-UP, destinée aux ingénieurs de mise en service de réseaux IP, aux concepteurs réseau et aux profils recherchant une expertise en routage et commutation.",
+      "provenance_description": "https://tek-up.de/huawei/",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/huawei/"
+    },
+    {
+      "ref": "HCIE-CARRIER",
+      "nom": "HCIE-Carrier",
+      "libelle_tekup": "HCIE-Carrier",
+      "fournisseur": "Huawei",
+      "domaine": "telecom",
+      "sous_domaine": "Réseaux opérateurs",
+      "categorie_tekup": "Page fournisseur Huawei",
+      "source_url": "https://tek-up.de/huawei/",
+      "description": "Selon la page TEK-UP, l'examen couvre les technologies Ethernet, VLAN, QinQ, STP/RSTP/MSTP, les protocoles de routage OSPF, IS-IS et BGP, ainsi que MPLS.",
+      "provenance_description": "https://tek-up.de/huawei/",
+      "provider_url": "https://tek-up.de/huawei/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/huawei/"
+    },
+    {
+      "ref": "ITS-101",
+      "nom": "ITS 101 — Networking",
+      "libelle_tekup": "ITS 101 Networking",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "reseaux",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-102",
+      "nom": "ITS 102 — Network Security",
+      "libelle_tekup": "ITS 102 Network Security",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "securite",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-301",
+      "nom": "ITS 301 — HTML and CSS",
+      "libelle_tekup": "ITS 301 HTML and CSS",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-302",
+      "nom": "ITS 302 — JavaScript",
+      "libelle_tekup": "ITS 302 Javascript",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-303",
+      "nom": "ITS 303 — Python",
+      "libelle_tekup": "ITS 303 Python",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-304",
+      "nom": "ITS 304 — Java",
+      "libelle_tekup": "ITS 304 Java",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-306",
+      "nom": "ITS 306 — HTML App Development",
+      "libelle_tekup": "ITS 306 HTML App Development",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-307",
+      "nom": "ITS 307 — Artificial Intelligence",
+      "libelle_tekup": "ITS 307 Artificial Intel 0521",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "ia_data",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-COMPUTATIONAL",
+      "nom": "ITS — Computational Thinking",
+      "libelle_tekup": "ITS Computational Think 0821",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-CLOUD",
+      "nom": "ITS — Cloud Computing",
+      "libelle_tekup": "ITS Cloud Computing",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "cloud",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-DATABASES",
+      "nom": "ITS — Databases",
+      "libelle_tekup": "ITS Databases",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "bases_de_donnees",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-DEVICE",
+      "nom": "ITS — Device Configuration and Management",
+      "libelle_tekup": "ITS Device Configuration _ Management",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "administration_systeme",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    },
+    {
+      "ref": "ITS-SOFTWARE",
+      "nom": "ITS — Software Development",
+      "libelle_tekup": "ITS Software Development",
+      "fournisseur": "Microsoft ITS",
+      "domaine": "developpement",
+      "sous_domaine": "Information Technology Specialist (ITS)",
+      "categorie_tekup": "Page fournisseur Microsoft ITS",
+      "source_url": "https://tek-up.de/microsoft-its/",
+      "note": "Listée sur la page TEK-UP « Microsoft ITS » (guides d'étude ITS).",
+      "provider_url": "https://tek-up.de/microsoft-its/",
+      "code_examen": null,
+      "source_catalogue": "https://tek-up.de/microsoft-its/"
+    }
+  ],
+  "details": {
+    "AZ-900": {
+      "sources": [
+        "https://learn.microsoft.com/en-us/certifications/resources/study-guides/az-900"
+      ],
+      "note_source": "Compétences mesurées au 20 juillet 2026 (guide d'étude officiel Microsoft).",
+      "niveau": "debutant",
+      "niveau_officiel": "Fundamentals",
+      "description": "Certification fondamentale qui démontre une connaissance de base des concepts du cloud en général et de Microsoft Azure en particulier. Microsoft la présente comme un point de départ courant pour une carrière sur Azure.",
+      "public_cible": "Professionnels de l'informatique souhaitant démontrer des connaissances fondamentales du cloud et d'Azure, avec une expérience dans un domaine IT (gestion d'infrastructure, gestion de bases de données ou développement logiciel).",
+      "objectifs": [
+        "Décrire les concepts du cloud",
+        "Décrire l'architecture et les services Azure",
+        "Décrire la gestion et la gouvernance Azure"
+      ],
+      "competences": [
+        "Décrire les composants architecturaux d'Azure",
+        "Décrire les services de calcul, réseau et stockage Azure",
+        "Décrire les fonctionnalités pour sécuriser, gouverner et administrer Azure"
+      ],
+      "note_reussite": "700 / 1000",
+      "modalites": "Une prolongation de 30 minutes peut être demandée si l'examen n'est pas disponible dans la langue souhaitée.",
+      "modules": [
+        {
+          "titre": "Décrire les concepts du cloud",
+          "poids_examen": "25–30 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Décrire le cloud computing",
+              "points": [
+                "Définir le cloud computing",
+                "Décrire le modèle de responsabilité partagée",
+                "Définir les modèles de cloud : public, privé et hybride",
+                "Identifier les cas d'usage de chaque modèle",
+                "Décrire le modèle basé sur la consommation",
+                "Comparer les modèles de tarification cloud",
+                "Décrire le serverless"
+              ]
+            },
+            {
+              "titre": "Décrire les avantages des services cloud",
+              "points": [
+                "Haute disponibilité et scalabilité",
+                "Fiabilité et prévisibilité",
+                "Sécurité et gouvernance",
+                "Facilité de gestion"
+              ]
+            },
+            {
+              "titre": "Décrire les types de services cloud",
+              "points": [
+                "Décrire l'IaaS",
+                "Décrire le PaaS",
+                "Décrire le SaaS",
+                "Identifier les cas d'usage de chaque type de service"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Décrire l'architecture et les services Azure",
+          "poids_examen": "35–40 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Composants architecturaux principaux d'Azure",
+              "points": [
+                "Régions, paires de régions et régions souveraines",
+                "Zones de disponibilité",
+                "Centres de données Azure",
+                "Ressources et groupes de ressources",
+                "Abonnements",
+                "Groupes d'administration",
+                "Hiérarchie groupes de ressources / abonnements / groupes d'administration"
+              ]
+            },
+            {
+              "titre": "Services de calcul et de réseau Azure",
+              "points": [
+                "Comparer conteneurs, machines virtuelles et fonctions",
+                "Options de machines virtuelles (VM, VM Scale Sets, groupes à haute disponibilité, Azure Virtual Desktop)",
+                "Ressources requises pour les machines virtuelles",
+                "Options d'hébergement d'applications",
+                "Réseau virtuel : sous-réseaux, peering, Azure DNS, VPN Gateway, ExpressRoute",
+                "Points de terminaison publics et privés"
+              ]
+            },
+            {
+              "titre": "Services de stockage Azure",
+              "points": [
+                "Comparer les services Azure Storage",
+                "Niveaux de stockage",
+                "Options de redondance",
+                "Options et types de comptes de stockage",
+                "Déplacement de fichiers : AzCopy, Storage Explorer, Azure File Sync",
+                "Migration : Azure Migrate et Azure Data Box"
+              ]
+            },
+            {
+              "titre": "Identité, accès et sécurité Azure",
+              "points": [
+                "Services d'annuaire : Microsoft Entra ID et Entra Domain Services",
+                "Méthodes d'authentification : SSO, MFA, sans mot de passe",
+                "Identités externes",
+                "Accès conditionnel Microsoft Entra",
+                "Contrôle d'accès en fonction du rôle (RBAC)",
+                "Concept Zero Trust",
+                "Modèle de défense en profondeur",
+                "Microsoft Defender for Cloud"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Décrire la gestion et la gouvernance Azure",
+          "poids_examen": "30–35 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Gestion des coûts dans Azure",
+              "points": [
+                "Facteurs influençant les coûts",
+                "Calculatrice de prix",
+                "Fonctionnalités de gestion des coûts",
+                "Rôle des étiquettes (tags)"
+              ]
+            },
+            {
+              "titre": "Outils de gouvernance et de conformité",
+              "points": [
+                "Microsoft Purview",
+                "Azure Policy",
+                "Verrous de ressources"
+              ]
+            },
+            {
+              "titre": "Outils de gestion et de déploiement des ressources",
+              "points": [
+                "Portail Azure",
+                "Azure Cloud Shell, Azure CLI et Azure PowerShell",
+                "Azure Arc",
+                "Infrastructure as Code (IaC)",
+                "Azure Resource Manager et modèles ARM"
+              ]
+            },
+            {
+              "titre": "Outils de supervision",
+              "points": [
+                "Azure Advisor",
+                "Azure Service Health",
+                "Azure Monitor : Log Analytics, alertes, Application Insights"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "AI-900": {
+      "sources": [
+        "https://learn.microsoft.com/en-us/certifications/resources/study-guides/ai-900"
+      ],
+      "note_source": "Compétences mesurées au 2 mai 2025. Microsoft indique que cet examen a été retiré le 30 juin 2026.",
+      "statut_editeur": "retiree",
+      "niveau": "debutant",
+      "niveau_officiel": "Fundamentals",
+      "description": "Certification fondamentale qui démontre la connaissance des concepts de machine learning et d'intelligence artificielle ainsi que des services Microsoft Azure associés. Selon Microsoft, l'examen a été retiré le 30 juin 2026.",
+      "public_cible": "Profils techniques comme non techniques ; l'expérience en data science ou en génie logiciel n'est pas requise. Une connaissance des concepts cloud de base et des applications client-serveur est utile.",
+      "objectifs": [
+        "Décrire les charges de travail d'IA et leurs considérations",
+        "Décrire les principes fondamentaux du machine learning sur Azure",
+        "Décrire la vision par ordinateur, le NLP et l'IA générative sur Azure"
+      ],
+      "competences": [
+        "Identifier les scénarios de régression, classification et clustering",
+        "Appliquer les principes d'IA responsable",
+        "Identifier les services Azure AI (Vision, Language, Speech, Azure OpenAI)"
+      ],
+      "debouches": [
+        "Préparation aux certifications Azure Data Scientist Associate ou Azure AI Engineer Associate (non obligatoire selon Microsoft)"
+      ],
+      "note_reussite": "700 / 1000",
+      "modules": [
+        {
+          "titre": "Charges de travail d'IA et considérations",
+          "poids_examen": "15–20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Fonctionnalités des charges de travail d'IA courantes",
+              "points": [
+                "Vision par ordinateur",
+                "Traitement du langage naturel",
+                "Traitement de documents",
+                "IA générative"
+              ]
+            },
+            {
+              "titre": "Principes d'IA responsable",
+              "points": [
+                "Équité",
+                "Fiabilité et sécurité",
+                "Confidentialité et sécurité",
+                "Inclusion",
+                "Transparence",
+                "Responsabilité"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Principes fondamentaux du machine learning sur Azure",
+          "poids_examen": "15–20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Techniques courantes de machine learning",
+              "points": [
+                "Régression",
+                "Classification",
+                "Clustering",
+                "Deep learning",
+                "Architecture Transformer"
+              ]
+            },
+            {
+              "titre": "Concepts fondamentaux du machine learning",
+              "points": [
+                "Caractéristiques (features) et étiquettes",
+                "Jeux d'entraînement et de validation"
+              ]
+            },
+            {
+              "titre": "Capacités d'Azure Machine Learning",
+              "points": [
+                "Machine learning automatisé",
+                "Services de données et de calcul",
+                "Gestion et déploiement de modèles"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Vision par ordinateur sur Azure",
+          "poids_examen": "15–20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Types de solutions de vision",
+              "points": [
+                "Classification d'images",
+                "Détection d'objets",
+                "Reconnaissance optique de caractères",
+                "Détection et analyse faciales"
+              ]
+            },
+            {
+              "titre": "Outils et services Azure pour la vision",
+              "points": [
+                "Azure AI Vision",
+                "Azure AI Face"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Traitement du langage naturel (NLP) sur Azure",
+          "poids_examen": "15–20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Scénarios NLP courants",
+              "points": [
+                "Extraction de phrases clés",
+                "Reconnaissance d'entités",
+                "Analyse de sentiment",
+                "Modélisation du langage",
+                "Reconnaissance et synthèse vocales",
+                "Traduction"
+              ]
+            },
+            {
+              "titre": "Outils et services Azure pour le NLP",
+              "points": [
+                "Azure AI Language",
+                "Azure AI Speech"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "IA générative sur Azure",
+          "poids_examen": "20–25 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Fonctionnalités des solutions d'IA générative",
+              "points": [
+                "Modèles d'IA générative",
+                "Scénarios courants",
+                "IA responsable pour l'IA générative"
+              ]
+            },
+            {
+              "titre": "Services d'IA générative Microsoft Azure",
+              "points": [
+                "Azure AI Foundry",
+                "Azure OpenAI Service",
+                "Catalogue de modèles Azure AI Foundry"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "DP-900": {
+      "sources": [
+        "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-900"
+      ],
+      "note_source": "Compétences mesurées au 21 juillet 2026 (guide d'étude officiel Microsoft).",
+      "niveau": "debutant",
+      "niveau_officiel": "Fundamentals",
+      "description": "Certification fondamentale qui démontre la connaissance des concepts de données fondamentaux et des services de données Microsoft Azure associés.",
+      "public_cible": "Candidats qui commencent à travailler avec les données dans le cloud.",
+      "objectifs": [
+        "Décrire les concepts fondamentaux des données",
+        "Identifier les considérations relatives aux données relationnelles et non relationnelles sur Azure",
+        "Décrire une charge de travail analytique"
+      ],
+      "prerequis": [
+        "Connaître les concepts de données relationnelles et non relationnelles",
+        "Connaître les types de charges de travail (transactionnelles, analytiques)"
+      ],
+      "competences": [
+        "Distinguer données structurées, semi-structurées et non structurées",
+        "Identifier les services Azure SQL et Azure Cosmos DB",
+        "Décrire l'analytique à grande échelle et Power BI"
+      ],
+      "debouches": [
+        "Préparation aux certifications Azure Database Administrator Associate ou Azure Data Engineer Associate (non obligatoire selon Microsoft)"
+      ],
+      "note_reussite": "700 / 1000",
+      "modules": [
+        {
+          "titre": "Concepts fondamentaux des données",
+          "poids_examen": "25–30 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Représenter les données",
+              "points": [
+                "Données structurées",
+                "Données semi-structurées",
+                "Données non structurées"
+              ]
+            },
+            {
+              "titre": "Options de stockage des données",
+              "points": [
+                "Formats courants de fichiers",
+                "Magasins de données courants, dont les bases de données",
+                "Magasins de données Azure selon les cas d'usage"
+              ]
+            },
+            {
+              "titre": "Charges de travail de données courantes",
+              "points": [
+                "Charges transactionnelles",
+                "Charges analytiques"
+              ]
+            },
+            {
+              "titre": "Rôles et responsabilités",
+              "points": [
+                "Administrateur de bases de données",
+                "Ingénieur de données",
+                "Analyste de données"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Données relationnelles sur Azure",
+          "poids_examen": "20–25 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Concepts relationnels",
+              "points": [
+                "Caractéristiques des données relationnelles",
+                "Normalisation",
+                "Instructions SQL courantes",
+                "Objets de base de données courants"
+              ]
+            },
+            {
+              "titre": "Services de données relationnelles Azure",
+              "points": [
+                "Famille Azure SQL : Azure SQL Database, SQL Managed Instance, SQL Server sur VM",
+                "Services Azure pour les SGBD open source"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Données non relationnelles sur Azure",
+          "poids_examen": "15–20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Capacités du stockage Azure",
+              "points": [
+                "Azure Blob Storage",
+                "Azure Files",
+                "Azure Table Storage"
+              ]
+            },
+            {
+              "titre": "Azure Cosmos DB",
+              "points": [
+                "Cas d'usage d'Azure Cosmos DB",
+                "API d'Azure Cosmos DB"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Charge de travail analytique",
+          "poids_examen": "25–30 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Analytique à grande échelle",
+              "points": [
+                "Ingestion et traitement des données",
+                "Magasins de données analytiques",
+                "Services d'analytique : Azure Databricks et Microsoft Fabric"
+              ]
+            },
+            {
+              "titre": "Analytique en temps réel",
+              "points": [
+                "Données par lots et en flux",
+                "Services Microsoft d'analytique en temps réel"
+              ]
+            },
+            {
+              "titre": "Visualisation avec Microsoft Power BI",
+              "points": [
+                "Capacités de Power BI",
+                "Modèles de données Power BI",
+                "Choix des visualisations"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "AWS-CCP": {
+      "sources": [
+        "https://aws.amazon.com/certification/certified-cloud-practitioner/",
+        "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html"
+      ],
+      "note_source": "Guide d'examen officiel CLF-C02 et page de certification AWS.",
+      "niveau": "debutant",
+      "niveau_officiel": "Foundational",
+      "description": "Valide une compréhension fondamentale et globale du cloud AWS, de ses services et de sa terminologie. AWS la présente comme un point de départ pour les personnes sans expérience IT ou cloud préalable qui s'orientent vers le cloud.",
+      "public_cible": "Candidats ayant jusqu'à 6 mois d'exposition à la conception, la mise en œuvre ou l'exploitation du cloud AWS (non obligatoire), en début de carrière cloud ou travaillant avec des équipes cloud.",
+      "objectifs": [
+        "Comprendre les concepts du cloud",
+        "Comprendre la sécurité et la conformité sur AWS",
+        "Identifier les technologies et services AWS",
+        "Comprendre la facturation, la tarification et le support"
+      ],
+      "prerequis": [
+        "Aucun prérequis obligatoire (jusqu'à 6 mois d'exposition à AWS recommandés mais non requis)."
+      ],
+      "duree_examen_minutes": 90,
+      "nombre_questions": 65,
+      "format_examen": "Questions à choix multiple (une bonne réponse) et à réponses multiples (deux bonnes réponses ou plus) ; 50 questions notées et 15 non notées.",
+      "note_reussite": "700 / 1000 (score mis à l'échelle)",
+      "langue_examen": "Arabe, anglais, français (France), allemand, italien, japonais, coréen, portugais (Brésil), espagnol (Amérique latine), espagnol (Espagne), chinois simplifié, chinois traditionnel",
+      "modalites": "Centre de test Pearson VUE ou examen en ligne surveillé.",
+      "valeur_indicative": "100.00",
+      "devise": "USD",
+      "modules": [
+        {
+          "titre": "Concepts du cloud",
+          "poids_examen": "24 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Avantages du cloud AWS",
+              "points": []
+            },
+            {
+              "titre": "Principes de conception du cloud AWS",
+              "points": []
+            },
+            {
+              "titre": "Avantages et stratégies de migration vers AWS",
+              "points": []
+            },
+            {
+              "titre": "Concepts d'économie du cloud",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Sécurité et conformité",
+          "poids_examen": "30 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Modèle de responsabilité partagée AWS",
+              "points": []
+            },
+            {
+              "titre": "Concepts de sécurité, gouvernance et conformité",
+              "points": []
+            },
+            {
+              "titre": "Capacités de gestion des accès AWS",
+              "points": []
+            },
+            {
+              "titre": "Composants et ressources de sécurité",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Technologies et services cloud",
+          "poids_examen": "34 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Méthodes de déploiement et d'exploitation",
+              "points": []
+            },
+            {
+              "titre": "Infrastructure mondiale AWS",
+              "points": []
+            },
+            {
+              "titre": "Services de calcul",
+              "points": []
+            },
+            {
+              "titre": "Services de bases de données",
+              "points": []
+            },
+            {
+              "titre": "Services réseau",
+              "points": []
+            },
+            {
+              "titre": "Services de stockage",
+              "points": []
+            },
+            {
+              "titre": "Services d'IA/ML et d'analytique",
+              "points": []
+            },
+            {
+              "titre": "Autres catégories de services AWS",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Facturation, tarification et support",
+          "poids_examen": "12 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Comparer les modèles de tarification AWS",
+              "points": []
+            },
+            {
+              "titre": "Ressources de facturation, budget et gestion des coûts",
+              "points": []
+            },
+            {
+              "titre": "Ressources techniques et offres AWS Support",
+              "points": []
+            }
+          ]
+        }
+      ]
+    },
+    "PCEP": {
+      "sources": [
+        "https://pythoninstitute.org/pcep"
+      ],
+      "note_source": "Page officielle Python Institute (examen PCEP-30-03).",
+      "niveau": "debutant",
+      "niveau_officiel": "Entry",
+      "description": "Destinée aux débutants et aux étudiants, elle valide les connaissances de base en Python : syntaxe, types de données, structures de contrôle, collections, fonctions, exceptions, fichiers et quelques modules de la bibliothèque standard. Elle met l'accent sur la lecture et la compréhension du code.",
+      "public_cible": "Débutants et étudiants en programmation.",
+      "prerequis": [
+        "Aucun"
+      ],
+      "objectifs": [
+        "Comprendre les fondamentaux de la programmation Python",
+        "Maîtriser les structures de contrôle et les collections",
+        "Écrire des fonctions et gérer les exceptions"
+      ],
+      "competences": [
+        "Lire et comprendre du code Python",
+        "Utiliser listes, tuples, ensembles, dictionnaires et chaînes",
+        "Manipuler des fichiers texte et CSV"
+      ],
+      "duree_examen_minutes": 50,
+      "nombre_questions": 35,
+      "format_examen": "Questions à choix unique, à choix multiple, interactives et basées sur des scénarios (TestNow™, OpenEDG).",
+      "note_reussite": "70 %",
+      "modalites": "Validité de la certification : 5 ans.",
+      "modules": [
+        {
+          "titre": "Fondamentaux de la programmation et de Python",
+          "poids_examen": "17 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Structure du langage et exécution du code",
+              "points": [
+                "Structure du langage, exécution, syntaxe et sémantique"
+              ]
+            },
+            {
+              "titre": "Mots-clés, littéraux et variables",
+              "points": [
+                "Mots-clés, indentation, commentaires, littéraux et variables"
+              ]
+            },
+            {
+              "titre": "Opérateurs et conversions",
+              "points": [
+                "Opérateurs, expressions, entrées/sorties et conversions de types"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Flux de contrôle : conditions et boucles",
+          "poids_examen": "23 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Instructions conditionnelles",
+              "points": [
+                "Conditions simples, imbriquées et composées"
+              ]
+            },
+            {
+              "titre": "Boucles",
+              "points": [
+                "Boucles while et for, range()"
+              ]
+            },
+            {
+              "titre": "Contrôle des boucles",
+              "points": [
+                "Boucles imbriquées, break, continue et pass"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Collections : listes, tuples, ensembles, dictionnaires et chaînes",
+          "poids_examen": "26 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Manipuler les collections",
+              "points": [
+                "Créer, accéder, modifier et parcourir des collections"
+              ]
+            },
+            {
+              "titre": "Indexation et structures imbriquées",
+              "points": [
+                "Indexation, découpage, appartenance et structures imbriquées"
+              ]
+            },
+            {
+              "titre": "Chaînes de caractères",
+              "points": [
+                "Méthodes de chaînes et formatage, dont les f-strings"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Fonctions et exceptions",
+          "poids_examen": "20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Définir et appeler des fonctions",
+              "points": [
+                "Définition, appel, valeurs de retour et paramètres"
+              ]
+            },
+            {
+              "titre": "Arguments",
+              "points": [
+                "Arguments positionnels, nommés, par défaut et de longueur variable"
+              ]
+            },
+            {
+              "titre": "Portée et exceptions",
+              "points": [
+                "Portée des variables et gestion try/except de base"
+              ]
+            }
+          ]
+        },
+        {
+          "titre": "Fichiers et imports de modules",
+          "poids_examen": "14 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Fichiers texte",
+              "points": [
+                "Lire, écrire et ajouter dans des fichiers texte"
+              ]
+            },
+            {
+              "titre": "Fichiers CSV",
+              "points": [
+                "Manipuler des fichiers CSV avec le module csv"
+              ]
+            },
+            {
+              "titre": "Modules",
+              "points": [
+                "Importer des modules et utiliser certaines fonctions de math et random"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "PCAP": {
+      "sources": [
+        "https://pythoninstitute.org/pcap-exam-syllabus"
+      ],
+      "note_source": "Programme officiel de l'examen PCAP-31-04 (Python Institute).",
+      "niveau": "intermediaire",
+      "niveau_officiel": "Associate",
+      "description": "Certification de niveau associé du Python Institute couvrant les modules et paquets, les exceptions, les chaînes, la programmation orientée objet, les constructions avancées et les entrées/sorties, ainsi que les tests, le débogage et le développement collaboratif.",
+      "objectifs": [
+        "Structurer un projet en modules et paquets",
+        "Programmer en orienté objet en Python",
+        "Tester, déboguer et collaborer sur du code Python"
+      ],
+      "competences": [
+        "Gérer les exceptions avancées et personnalisées",
+        "Concevoir des classes, l'héritage et le polymorphisme",
+        "Utiliser compréhensions, lambdas, closures et E/S fichiers"
+      ],
+      "duree_examen_minutes": 65,
+      "nombre_questions": 42,
+      "note_reussite": "72 %",
+      "modules": [
+        {
+          "titre": "Modules et paquets",
+          "poids_examen": "12 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Importer et utiliser des modules et paquets",
+              "points": []
+            },
+            {
+              "titre": "Modules et paquets personnalisés",
+              "points": []
+            },
+            {
+              "titre": "Gestion des paquets externes",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Exceptions",
+          "poids_examen": "12 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Gestion avancée des exceptions",
+              "points": []
+            },
+            {
+              "titre": "Exceptions personnalisées",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Chaînes de caractères",
+          "poids_examen": "9,5 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Encodage des caractères et représentation du texte",
+              "points": []
+            },
+            {
+              "titre": "Analyse, validation et recherche dans les chaînes",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Programmation orientée objet",
+          "poids_examen": "28,5 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Fondements de l'orienté objet",
+              "points": []
+            },
+            {
+              "titre": "Propriétés des classes et des objets",
+              "points": []
+            },
+            {
+              "titre": "Méthodes",
+              "points": []
+            },
+            {
+              "titre": "Introspection des classes",
+              "points": []
+            },
+            {
+              "titre": "Héritage et polymorphisme",
+              "points": []
+            },
+            {
+              "titre": "Initialisation des objets",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Constructions avancées et entrées/sorties",
+          "poids_examen": "24 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Compréhensions",
+              "points": []
+            },
+            {
+              "titre": "Constructions de contrôle avancées",
+              "points": []
+            },
+            {
+              "titre": "Fonctions lambda et closures",
+              "points": []
+            },
+            {
+              "titre": "E/S fichiers et opérations sur le système de fichiers",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Tests, débogage, développement collaboratif et assistance IA",
+          "poids_examen": "14 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Tests et débogage",
+              "points": []
+            },
+            {
+              "titre": "Travail en équipe et collaboration",
+              "points": []
+            },
+            {
+              "titre": "Développement assisté par l'IA",
+              "points": []
+            }
+          ]
+        }
+      ]
+    },
+    "CCNA": {
+      "sources": [
+        "https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf"
+      ],
+      "note_source": "Sujets officiels de l'examen 200-301 CCNA v2.0 (Cisco).",
+      "niveau": "intermediaire",
+      "niveau_officiel": "Associate",
+      "description": "L'examen « Implementing and Administering Cisco Solutions (200-301 CCNA) v2.0 » valide les compétences en infrastructure et connectivité réseau, commutation et accès réseau, routage IP, services et sécurité réseau, ainsi qu'en IA et exploitation réseau. La réussite de l'examen donne la certification CCNA.",
+      "objectifs": [
+        "Diagnostiquer l'infrastructure et la connectivité réseau",
+        "Configurer la commutation, le routage IP et les services réseau",
+        "Sécuriser et exploiter un réseau, y compris avec des outils d'IA"
+      ],
+      "competences": [
+        "Adressage et sous-réseaux IPv4 / IPv6",
+        "OSPFv2 / OSPFv3 en zone unique, HSRP / VRRP",
+        "NAT/PAT, ACL IPv4, AAA, VPN IPsec",
+        "Gestion de configuration (Ansible), SNMP, syslog"
+      ],
+      "duree_examen_minutes": 120,
+      "modules": [
+        {
+          "titre": "Infrastructure et connectivité réseau",
+          "poids_examen": "25 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Interfaces et câblage cuivre / fibre",
+              "points": []
+            },
+            {
+              "titre": "Hyperviseurs, machines virtuelles et conteneurs",
+              "points": []
+            },
+            {
+              "titre": "Adressage IPv4 et sous-réseaux",
+              "points": []
+            },
+            {
+              "titre": "Adressage IPv6 et préfixes",
+              "points": []
+            },
+            {
+              "titre": "Principes du sans-fil",
+              "points": [
+                "Bandes et canaux, RF, sécurité, interférences"
+              ]
+            },
+            {
+              "titre": "Connectivité des clients filaires et sans fil",
+              "points": [
+                "Windows, macOS et Linux"
+              ]
+            },
+            {
+              "titre": "DHCPv4 client, serveur et relais",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Commutation et accès réseau",
+          "poids_examen": "25 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Connectivité commutateur-commutateur et commutateur-routeur",
+              "points": []
+            },
+            {
+              "titre": "Attributs de port de couche 2",
+              "points": []
+            },
+            {
+              "titre": "Documentation réseau avec CDP et LLDP",
+              "points": []
+            },
+            {
+              "titre": "Dépannage couches 2 et 3",
+              "points": []
+            },
+            {
+              "titre": "Rapid PVST+",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Routage IP",
+          "poids_examen": "20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Lecture de la table de routage",
+              "points": []
+            },
+            {
+              "titre": "Routage statique IPv4 et IPv6",
+              "points": []
+            },
+            {
+              "titre": "OSPFv2 et OSPFv3 en zone unique",
+              "points": []
+            },
+            {
+              "titre": "HSRP et VRRP",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Services et sécurité réseau",
+          "poids_examen": "20 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Comptes locaux et clients AAA (TACACS+, RADIUS)",
+              "points": []
+            },
+            {
+              "titre": "Gestion des fichiers avec SFTP/SCP",
+              "points": []
+            },
+            {
+              "titre": "NAT / PAT sur IOS XE",
+              "points": []
+            },
+            {
+              "titre": "Diagnostic des enregistrements DNS",
+              "points": []
+            },
+            {
+              "titre": "VPN IPsec d'accès distant et site à site",
+              "points": []
+            },
+            {
+              "titre": "Listes de contrôle d'accès IPv4",
+              "points": []
+            },
+            {
+              "titre": "Fonctions de sécurité de couche 2",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "IA, exploitation et gestion du réseau",
+          "poids_examen": "10 %",
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Rôle de l'IA agentique dans l'exploitation réseau",
+              "points": []
+            },
+            {
+              "titre": "Choix de prompts pour l'IA générative",
+              "points": []
+            },
+            {
+              "titre": "Approches de gestion du réseau",
+              "points": []
+            },
+            {
+              "titre": "SNMP",
+              "points": []
+            },
+            {
+              "titre": "Outils de gestion de configuration (Ansible)",
+              "points": []
+            },
+            {
+              "titre": "Messages syslog",
+              "points": []
+            }
+          ]
+        }
+      ]
+    },
+    "PSM-I": {
+      "sources": [
+        "https://www.scrum.org/assessments/professional-scrum-master-i-certification"
+      ],
+      "note_source": "Page officielle Scrum.org de l'évaluation PSM I.",
+      "niveau": "debutant",
+      "niveau_officiel": "Niveau fondamental de maîtrise de Scrum",
+      "description": "Valide la connaissance du cadre Scrum, des responsabilités du Scrum Master et de l'application de Scrum. Scrum.org la présente comme la preuve d'un niveau fondamental de maîtrise de Scrum.",
+      "objectifs": [
+        "Comprendre et appliquer le cadre Scrum",
+        "Développer les personnes et les équipes",
+        "Gérer les produits avec agilité"
+      ],
+      "competences": [
+        "Empirisme et valeurs Scrum",
+        "Facilitation et coaching",
+        "Gestion du Product Backlog"
+      ],
+      "duree_examen_minutes": 60,
+      "nombre_questions": 80,
+      "format_examen": "Choix multiple, réponses multiples, vrai/faux.",
+      "note_reussite": "85 %",
+      "langue_examen": "Anglais, japonais, chinois simplifié (via scrum.org.cn)",
+      "valeur_indicative": "200.00",
+      "devise": "USD",
+      "modules": [
+        {
+          "titre": "Comprendre et appliquer le cadre Scrum",
+          "poids_examen": null,
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Empirisme",
+              "points": []
+            },
+            {
+              "titre": "Valeurs Scrum",
+              "points": []
+            },
+            {
+              "titre": "Équipe Scrum",
+              "points": []
+            },
+            {
+              "titre": "Événements",
+              "points": []
+            },
+            {
+              "titre": "Artefacts",
+              "points": []
+            },
+            {
+              "titre": "Définition de « Terminé »",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Développer les personnes et les équipes",
+          "poids_examen": null,
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Équipes autogérées",
+              "points": []
+            },
+            {
+              "titre": "Facilitation",
+              "points": []
+            },
+            {
+              "titre": "Coaching",
+              "points": []
+            }
+          ]
+        },
+        {
+          "titre": "Gérer les produits avec agilité",
+          "poids_examen": null,
+          "description": null,
+          "chapitres": [
+            {
+              "titre": "Prévision et planification des releases",
+              "points": []
+            },
+            {
+              "titre": "Valeur du produit",
+              "points": []
+            },
+            {
+              "titre": "Gestion du Product Backlog",
+              "points": []
+            },
+            {
+              "titre": "Parties prenantes et clients",
+              "points": []
+            }
+          ]
+        }
+      ],
+      "ressources": [
+        {
+          "titre": "Scrum Open — évaluation d'entraînement",
+          "type_ressource": "exercice",
+          "url": "https://www.scrum.org/assessments/professional-scrum-master-i-certification",
+          "source": "Scrum.org"
+        }
+      ]
+    }
+  }
+}

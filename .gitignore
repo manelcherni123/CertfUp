@@ -1,0 +1,35 @@
+# Node / Angular
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+coverage/
+
+# Python / Django
+db.sqlite3
+db.sqlite3-journal
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyc
+*.egg-info/
+.pytest_cache/
+htmlcov/
+.coverage
+staticfiles/
+media/
+
+# Environment / secrets
+.env
+*.env.local
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# E2E
+frontend/e2e/e2e-report.json

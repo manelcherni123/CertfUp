@@ -1,0 +1,195 @@
+<div class="page">
+  @if (loading()) {
+    <div class="skeleton" style="height: 240px; border-radius: var(--r-lg)"></div>
+    <div class="layout" style="margin-top: 24px"><div class="skeleton" style="height: 360px"></div><div class="skeleton" style="height: 360px"></div></div>
+  } @else if (error()) {
+    <app-empty-state illustration="error" title="Fiche introuvable" [text]="error()">
+      <a mat-flat-button routerLink="/certifications">Retour au catalogue</a>
+    </app-empty-state>
+  } @else if (cert(); as c) {
+    <section class="banner">
+      <app-cert-visual size="banner" class="banner__visual" [domain]="c.domaine" [provider]="c.fournisseur" [code]="c.code_examen || c.code" />
+      <div class="banner__body">
+        <div class="row">
+          <span class="badge outline">{{ c.domaine_label }}</span>
+          @if (c.sous_domaine) { <span class="badge outline">{{ c.sous_domaine }}</span> }
+          @if (c.niveau_label) { <span class="badge royal">{{ c.niveau_label }}</span> }
+          <span class="badge" [class.success]="c.statut_verification === 'verifie'" [class.violet]="c.statut_verification === 'admin'" [class.warning]="c.statut_verification === 'hors_catalogue'">
+            <span class="material-symbols-rounded">{{ c.statut_verification === 'verifie' ? 'verified' : 'pending' }}</span>{{ c.statut_verification_label }}</span>
+          @if (c.statut_editeur === 'retiree') { <span class="badge warning"><span class="material-symbols-rounded">block</span>Retirée par l'éditeur</span> }
+        </div>
+        <h1>{{ c.nom }}</h1>
+        <p class="banner__provider">{{ c.fournisseur }}@if (c.code_examen) {<span class="code">Examen {{ c.code_examen }}</span>}</p>
+        <div class="banner__actions">
+          @if (auth.isStudent()) {
+            @if (c.statut_parcours === 'en_cours') {
+              <a mat-flat-button [routerLink]="['/planning', c.parcours_id]"><span class="material-symbols-rounded">calendar_month</span>Voir mon planning</a>
+            } @else if (c.statut_parcours === 'obtenue') {
+              <span class="badge success big"><span class="material-symbols-rounded">workspace_premium</span>Certification obtenue</span>
+            } @else if (c.statut_editeur !== 'retiree') {
+              <button mat-flat-button type="button" class="btn-teal" (click)="start()"><span class="material-symbols-rounded">rocket_launch</span>Commencer cette certification</button>
+            }
+            <app-favorite-button [certificationId]="c.id" [certificationName]="c.nom" [active]="c.est_favori" [withText]="true" />
+          }
+          @if (auth.isAdmin()) {
+            <a mat-stroked-button [routerLink]="['/admin/certifications']" [queryParams]="{ modifier: c.id }"><span class="material-symbols-rounded">edit</span>Modifier la fiche</a>
+            <a mat-stroked-button [routerLink]="['/admin/certifications', c.id, 'programme']"><span class="material-symbols-rounded">account_tree</span>Programme</a>
+          }
+          @if (c.source_url) {
+            <a mat-button [href]="c.source_url" target="_blank" rel="noopener"><span class="material-symbols-rounded">open_in_new</span>Source officielle</a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div class="main">
+        <mat-tab-group animationDuration="220ms" mat-stretch-tabs="false" class="tabs">
+          <mat-tab label="Description">
+            <div class="tab">
+              <section>
+                <h2>Présentation</h2>
+                @if (c.description) { <p class="lead">{{ c.description }}</p>
+                  @if (prov('description'); as p) { <span class="badge prov" [class]="p.tone">{{ p.label }}</span> }
+                } @else { <p class="nr">Non renseigné. La source officielle TEK-UP ne publie pas de description pour cette certification.</p> }
+              </section>
+              <section><h3>Objectifs</h3>
+                @if (c.objectifs.length) { <ul class="list">@for (o of c.objectifs; track o) {<li>{{ o }}</li>}</ul> } @else { <p class="nr">Non renseigné</p> }</section>
+              <section><h3>Public cible</h3><p [class.nr]="!c.public_cible">{{ c.public_cible | nr }}</p></section>
+              <section><h3>Débouchés</h3>
+                @if (c.debouches.length) { <ul class="list">@for (o of c.debouches; track o) {<li>{{ o }}</li>}</ul> } @else { <p class="nr">Non renseigné</p> }</section>
+            </div>
+          </mat-tab>
+
+          <mat-tab [label]="'Programme' + (c.programme.length ? ' (' + c.programme.length + ')' : '')">
+            <div class="tab">
+              @if (c.programme.length) {
+                <p class="muted">{{ c.programme.length }} modules et {{ totalPoints() }} chapitres. Les modules reprennent les domaines officiels de l'examen et leur pondération ;
+                  les durées pédagogiques ne sont pas publiées par l'éditeur.</p>
+                <mat-accordion multi class="modules">
+                  @for (m of c.programme; track m.id; let i = $index) {
+                    <mat-expansion-panel [expanded]="i === 0">
+                      <mat-expansion-panel-header>
+                        <mat-panel-title><span class="mod-num">{{ i + 1 }}</span>{{ m.titre }}</mat-panel-title>
+                        <mat-panel-description>
+                          @if (m.poids_examen) { <span class="badge teal">{{ m.poids_examen }} de l'examen</span> }
+                          <span class="subtle hide-sm">{{ m.chapitres.length }} chapitres</span>
+                        </mat-panel-description>
+                      </mat-expansion-panel-header>
+                      @if (m.description) { <p class="muted small">{{ m.description }}</p> }
+                      @if (m.objectifs.length) { <ul class="list small">@for (o of m.objectifs; track o) {<li>{{ o }}</li>}</ul> }
+                      <ol class="chapters">
+                        @for (ch of m.chapitres; track ch.id) {
+                          <li>
+                            <div class="row-between"><strong>{{ ch.titre }}</strong>
+                              <span class="subtle">{{ ch.duree_estimee_minutes ? (ch.duree_estimee_minutes | minutes) : 'Durée non renseignée' }}</span></div>
+                            @if (ch.contenu_points.length) { <ul class="points">@for (p of ch.contenu_points; track p) {<li>{{ p }}</li>}</ul> }
+                            @if (ch.competences.length) { <div class="row">@for (s of ch.competences; track s) {<span class="badge violet">{{ s }}</span>}</div> }
+                            @for (r of ch.ressources; track r.id) { <a class="res-inline" [href]="r.url" target="_blank" rel="noopener">{{ r.titre }}</a> }
+                          </li>
+                        }
+                      </ol>
+                      @if (m.source_url) { <a class="small" [href]="m.source_url" target="_blank" rel="noopener">Source : {{ host(m.source_url) }}</a> }
+                    </mat-expansion-panel>
+                  }
+                </mat-accordion>
+              } @else {
+                <app-empty-state illustration="catalog" title="Programme non renseigné"
+                  text="Le site TEK-UP ne publie pas le programme de cette certification. Il sera ajouté par l'administration à partir de la documentation officielle." />
+              }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Prérequis">
+            <div class="tab">
+              @if (c.prerequis.length) { <ul class="list">@for (p of c.prerequis; track p) {<li>{{ p }}</li>}</ul> }
+              @else { <p class="nr">Non renseigné</p> }
+              @if (c.technologies.length) { <h3>Technologies</h3><div class="row">@for (t of c.technologies; track t) {<span class="badge outline">{{ t }}</span>}</div> }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Compétences">
+            <div class="tab">
+              @if (c.competences.length) {
+                <div class="skills">@for (s of c.competences; track s) { <div class="skill"><span class="material-symbols-rounded">check_circle</span>{{ s }}</div> }</div>
+              } @else { <p class="nr">Non renseigné</p> }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Examen">
+            <div class="tab">
+              <dl class="exam">
+                <div><dt>Code d'examen</dt><dd>{{ c.code_examen | nr }}</dd></div>
+                <div><dt>Durée</dt><dd [class.nr]="!c.duree_examen_minutes">{{ c.duree_examen_minutes ? (c.duree_examen_minutes | minutes) : 'Non renseigné' }}</dd></div>
+                <div><dt>Nombre de questions</dt><dd [class.nr]="!c.nombre_questions">{{ c.nombre_questions | nr }}</dd></div>
+                <div><dt>Note de réussite</dt><dd [class.nr]="!c.note_reussite">{{ c.note_reussite | nr }}</dd></div>
+                <div class="wide"><dt>Format</dt><dd [class.nr]="!c.format_examen">{{ c.format_examen | nr }}</dd></div>
+                <div class="wide"><dt>Langues</dt><dd [class.nr]="!c.langue_examen">{{ c.langue_examen | nr }}</dd></div>
+                <div class="wide"><dt>Modalités</dt><dd [class.nr]="!c.modalites_examen">{{ c.modalites_examen | nr }}</dd></div>
+              </dl>
+              @if (c.examens_blancs.length) {
+                <h3>Examens blancs Certi-Up</h3>
+                <div class="mocks">@for (e of c.examens_blancs; track e.id) {
+                  <div class="mock"><span class="material-symbols-rounded">quiz</span><div class="grow"><strong>{{ e.titre }}</strong>
+                    <span class="subtle">{{ e.nb_questions }} questions, {{ e.duree_minutes }} min, réussite à {{ e.note_reussite }} %</span></div>
+                    @if (c.dans_mon_parcours) { <a mat-stroked-button routerLink="/examens">S'entraîner</a> }</div>
+                }</div>
+                @if (auth.isStudent() && !c.dans_mon_parcours) { <p class="subtle">Les examens blancs sont accessibles une fois la certification commencée.</p> }
+              }
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Ressources">
+            <div class="tab">
+              <ul class="resources">
+                @for (r of c.ressources; track r.id) {
+                  <li><span class="material-symbols-rounded">{{ r.type_ressource === 'lien' ? 'link' : r.type_ressource === 'video' ? 'smart_display' : 'description' }}</span>
+                    <div class="grow"><a [href]="r.url" target="_blank" rel="noopener">{{ r.titre }}</a>
+                      <span class="subtle">{{ r.type_label }}@if (r.source) {, {{ r.source }}}, {{ host(r.url) }}</span></div></li>
+                }
+                @if (c.provider_url) {
+                  <li><span class="material-symbols-rounded">storefront</span><div class="grow"><a [href]="c.provider_url" target="_blank" rel="noopener">Page fournisseur {{ c.fournisseur }} sur le site TEK-UP</a>
+                    <span class="subtle">{{ host(c.provider_url) }}</span></div></li>
+                }
+              </ul>
+              @if (!c.ressources.length && !c.provider_url) { <p class="nr">Non renseigné</p> }
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </div>
+
+      <aside class="side">
+        <section class="card summary">
+          <h3>En résumé</h3>
+          <dl>
+            <div><dt>Fournisseur</dt><dd>{{ c.fournisseur }}</dd></div>
+            <div><dt>Domaine</dt><dd>{{ c.domaine_label }}</dd></div>
+            <div><dt>Niveau</dt><dd [class.nr]="!c.niveau_label">{{ c.niveau_label | nr }}@if (c.niveau_officiel) { <span class="subtle"> ({{ c.niveau_officiel }})</span>}</dd></div>
+            <div><dt>Préparation</dt><dd [class.nr]="!c.duree_preparation_heures">{{ c.duree_preparation_heures ? c.duree_preparation_heures + ' h' : 'Non renseigné' }}</dd></div>
+            <div><dt>Examen</dt><dd [class.nr]="!c.duree_examen_minutes">{{ c.duree_examen_minutes ? (c.duree_examen_minutes | minutes) : 'Non renseigné' }}</dd></div>
+          </dl>
+        </section>
+        <section class="card summary">
+          <h3>Financement</h3>
+          <dl>
+            <div><dt>Valeur indicative</dt><dd [class.nr]="!c.valeur_indicative">{{ c.valeur_indicative | amount: c.devise }}</dd></div>
+            <div><dt>Incluse dans les frais TEK-UP</dt><dd [class.nr]="c.incluse_frais_tekup === null">{{ c.incluse_frais_tekup | yesNo }}</dd></div>
+            <div><dt>Prise en charge par une bourse</dt><dd [class.nr]="c.incluse_bourse === null">{{ c.incluse_bourse | yesNo }}</dd></div>
+            <div><dt>Montant payé par l'étudiant</dt><dd [class.nr]="!c.prix_etudiant">{{ c.prix_etudiant | amount: c.devise }}</dd></div>
+          </dl>
+          <p class="note">La valeur indicative est le tarif public de l'examen chez l'éditeur. Ce n'est pas un montant demandé à l'étudiant.</p>
+        </section>
+        <section class="card summary sources">
+          <h3>Sources</h3>
+          <ul>
+            @if (c.source_catalogue) { <li><span class="material-symbols-rounded">verified</span><a [href]="c.source_catalogue" target="_blank" rel="noopener">Catalogue TEK-UP</a></li> }
+            @if (c.source_url) { <li><span class="material-symbols-rounded">link</span><a [href]="c.source_url" target="_blank" rel="noopener">Page officielle ({{ host(c.source_url) }})</a></li> }
+            @for (s of c.sources_complementaires; track s) { <li><span class="material-symbols-rounded">description</span><a [href]="s" target="_blank" rel="noopener">{{ host(s) }}</a></li> }
+          </ul>
+          <p class="subtle">Consultées le {{ c.date_consultation_source | frDate }}@if (c.libelle_tekup) {. Libellé TEK-UP : « {{ c.libelle_tekup }} »}.</p>
+          @if (c.note_source) { <p class="note">{{ c.note_source }}</p> }
+        </section>
+      </aside>
+    </div>
+  }
+</div>

@@ -1,0 +1,138 @@
+// ============================================================================
+// Certi-Up — Design tokens (single source of truth, light + dark).
+// The dark theme is designed on its own (navy surfaces, luminous turquoise),
+// not computed by inverting the light theme.
+// ============================================================================
+
+@mixin light-tokens {
+  color-scheme: light;
+  // Brand
+  --c-royal: #2f54eb;           // actions principales
+  --c-royal-hover: #2443c9;
+  --c-royal-soft: #e6ecff;
+  --c-deep: #0b1e4f;            // titres
+  --c-teal: #0ea5a4;            // accents
+  --c-teal-soft: #d8f5f2;
+  --c-violet: #7c5cff;          // éléments secondaires
+  --c-violet-soft: #eeeaff;
+  // Feedback
+  --c-success: #15803d;
+  --c-success-soft: #dcf5e4;
+  --c-warning: #c2610c;
+  --c-warning-soft: #fdecd6;
+  --c-error: #c81e1e;
+  --c-error-soft: #fde2e2;
+  // Surfaces & text
+  --bg: #eef2f8;                // gris bleuté
+  --bg-deep: #e3e9f3;
+  --surface: #ffffff;
+  --surface-2: #f6f8fc;
+  --surface-3: #edf1f8;
+  --sidebar: #ffffff;
+  --sidebar-ink: #3d4b6b;
+  --text: #1c2a4a;
+  --text-title: var(--c-deep);
+  --text-muted: #5a6788;
+  --text-subtle: #8792ad;
+  --border: #dbe2ee;
+  --border-strong: #c4cee0;
+  --focus: #2f54eb;
+  // Elevation (blue-tinted, two levels only)
+  --shadow-1: 0 1px 2px rgba(17, 38, 96, 0.06), 0 2px 8px rgba(17, 38, 96, 0.05);
+  --shadow-2: 0 10px 30px -12px rgba(17, 38, 96, 0.28), 0 2px 6px rgba(17, 38, 96, 0.06);
+  --overlay: rgba(11, 30, 79, 0.42);
+  // Illustrations
+  --ill-a: #2f54eb;
+  --ill-b: #7c5cff;
+  --ill-c: #0ea5a4;
+  --ill-paper: #ffffff;
+  --ill-line: #c9d3e8;
+  --ill-soft: #dfe7fb;
+}
+
+@mixin dark-tokens {
+  color-scheme: dark;
+  --c-royal: #5b7cff;
+  --c-royal-hover: #7a95ff;
+  --c-royal-soft: rgba(91, 124, 255, 0.16);
+  --c-deep: #f1f4fb;
+  --c-teal: #2dd4bf;            // turquoise lumineux
+  --c-teal-soft: rgba(45, 212, 191, 0.14);
+  --c-violet: #a594ff;          // violet discret
+  --c-violet-soft: rgba(165, 148, 255, 0.14);
+  --c-success: #4ade80;
+  --c-success-soft: rgba(74, 222, 128, 0.13);
+  --c-warning: #fbbf5a;
+  --c-warning-soft: rgba(251, 191, 90, 0.14);
+  --c-error: #f87171;
+  --c-error-soft: rgba(248, 113, 113, 0.14);
+  --bg: #0a1428;                // navy profond
+  --bg-deep: #081022;
+  --surface: #13244a;           // cartes bleu foncé
+  --surface-2: #172a54;
+  --surface-3: #1c3160;
+  --sidebar: #0d1a33;           // bleu nuit
+  --sidebar-ink: #b4c0db;
+  --text: #dfe6f5;
+  --text-title: #f1f4fb;        // blanc cassé
+  --text-muted: #a3b0cc;        // gris clair
+  --text-subtle: #7887a8;
+  --border: rgba(148, 170, 220, 0.14);
+  --border-strong: rgba(148, 170, 220, 0.26);
+  --focus: #7a95ff;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 16px 40px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 170, 220, 0.08);
+  --overlay: rgba(3, 8, 20, 0.66);
+  --ill-a: #5b7cff;
+  --ill-b: #a594ff;
+  --ill-c: #2dd4bf;
+  --ill-paper: #1c3160;
+  --ill-line: #34508a;
+  --ill-soft: #213a70;
+}
+
+:root {
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  // Type scale (1.2 minor third, 16px base)
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.44rem;
+  --fs-2xl: 1.728rem;
+  --fs-3xl: 2.25rem;
+  // Spacing (4px grid)
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  // Radii — by hierarchy, not one value everywhere
+  --r-xs: 6px;   // badges, chips
+  --r-sm: 8px;   // fields, buttons
+  --r-md: 12px;  // cards
+  --r-lg: 20px;  // banners, dialogs
+  --r-pill: 999px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 180ms;
+
+  // Domain palette — used by certification visuals & badges
+  --d-cloud: #2f7cf6;
+  --d-ia_data: #7c5cff;
+  --d-securite: #e0475b;
+  --d-reseaux: #0ea5a4;
+  --d-developpement: #f08c2a;
+  --d-devops: #22a06b;
+  --d-bases_de_donnees: #c25bd6;
+  --d-gestion_projet: #d9a400;
+  --d-administration_systeme: #4c6ef5;
+  --d-gouvernance: #5f6b85;
+  --d-stockage: #1b8fb5;
+  --d-telecom: #2a9d8f;
+}

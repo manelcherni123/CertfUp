@@ -1,0 +1,204 @@
+<!-- Hero -->
+<section class="catalog-hero">
+  <div class="hero-content">
+    <h1>Catalogue des certifications</h1>
+    <p class="hero-sub">Trouvez la certification qui fait avancer votre parcours.</p>
+
+    <form class="hero-search" (submit)="$event.preventDefault(); onFilterChange()">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Rechercher une certification…"
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+      <button type="submit" class="btn-search">Rechercher</button>
+    </form>
+
+    <div class="hero-stats">
+      <span class="stat">{{ certifications().length || '—' }}</span>
+      <span class="stat-dot"></span>
+      <span class="stat">{{ domaines.length }}</span>
+      <span class="stat-dot"></span>
+      <span class="stat">{{ niveaux.length }}</span>
+    </div>
+  </div>
+
+  <div class="hero-float" aria-hidden="true">
+    <span class="float-chip chip-aws">AWS · Cloud Practitioner</span>
+    <span class="float-chip chip-az">AZ · Azure Fundamentals</span>
+    <span class="float-chip chip-ceh">CEH · Ethical Hacker</span>
+  </div>
+</section>
+
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+<!-- Category pills -->
+<div class="category-pills">
+  <button
+    type="button"
+    class="pill"
+    [class.active]="domaine() === ''"
+    (click)="setDomaine('')"
+  >
+    <span class="pill-icon all">✦</span>
+    Toutes
+  </button>
+  @for (d of domaines; track d.code) {
+    <button
+      type="button"
+      class="pill"
+      [class.active]="domaine() === d.code"
+      (click)="setDomaine(d.code)"
+    >
+      <span class="pill-icon" [attr.data-domain]="d.code"></span>
+      {{ shortDomainLabel(d.label) }}
+    </button>
+  }
+</div>
+
+<!-- Optional niveau filter (compact) -->
+<div class="niveau-row">
+  <span class="niveau-label">Niveau</span>
+  <button
+    type="button"
+    class="chip-niveau"
+    [class.active]="niveau() === ''"
+    (click)="setNiveau('')"
+  >
+    Tous
+  </button>
+  @for (n of niveaux; track n.code) {
+    <button
+      type="button"
+      class="chip-niveau"
+      [class.active]="niveau() === n.code"
+      (click)="setNiveau(n.code)"
+    >
+      {{ n.label }}
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="spinner"></div>
+} @else {
+  @if (certifications().length === 0) {
+    <div class="surface empty-state">
+      Aucune certification ne correspond à vos critères.
+    </div>
+  } @else {
+    <div class="cards">
+      @for (cert of certifications(); track cert.id) {
+        <article class="cert-card">
+          <div class="card-header">
+            <div class="icon-box" [attr.data-domain]="cert.domaine">
+              @switch (cert.domaine) {
+                @case ('cloud') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M7 18h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5-1.5A3.5 3.5 0 0 0 7 18z" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                }
+                @case ('devops') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                }
+                @case ('securite') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z" stroke-linejoin="round"/>
+                    <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                }
+                @case ('reseaux') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="2.5"/>
+                    <circle cx="5" cy="7" r="2"/>
+                    <circle cx="19" cy="7" r="2"/>
+                    <circle cx="5" cy="17" r="2"/>
+                    <circle cx="19" cy="17" r="2"/>
+                    <path d="M7 8.5l3 2M14 10.5l3-2M7 15.5l3-2M14 13.5l3 2" stroke-linecap="round"/>
+                  </svg>
+                }
+                @case ('ia_data') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 3v4M12 17v4M4.9 7.5l3.1 2.2M16 14.3l3.1 2.2M4.9 16.5l3.1-2.2M16 9.7l3.1-2.2" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="3.5"/>
+                  </svg>
+                }
+                @case ('developpement') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                }
+                @default {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="4" y="4" width="16" height="16" rx="3"/>
+                    <path d="M8 12h8M12 8v8" stroke-linecap="round"/>
+                  </svg>
+                }
+              }
+            </div>
+
+            <div class="header-meta">
+              <div class="code-row">
+                <span class="code">{{ cert.code }}</span>
+                @if (cert.incluse_bourse) {
+                  <span class="bourse">Bourse</span>
+                }
+              </div>
+              <span class="hours">{{ cert.duree_preparation_heures }} heures</span>
+            </div>
+          </div>
+
+          <a class="card-title" [routerLink]="['/certifications', cert.id]">
+            {{ cert.nom }}
+          </a>
+          <p class="provider">{{ cert.fournisseur }}</p>
+
+          <div class="tags">
+            <span class="tag">{{ cert.domaine_label }}</span>
+            <span class="tag tag-level">{{ cert.niveau_label }}</span>
+          </div>
+
+          <div class="card-footer">
+            <span class="price">{{ formatPrice(cert.prix, cert.devise) }}</span>
+
+            @if (cert.dans_mon_parcours) {
+              <a class="btn-in-path" [routerLink]="['/parcours']">Dans votre parcours</a>
+            } @else if (auth.currentUser()?.role === 'student') {
+              <button
+                class="btn-add"
+                (click)="addToParcours(cert)"
+                [disabled]="adding()"
+              >
+                {{ adding() ? 'Ajout…' : 'Ajouter' }}
+              </button>
+            } @else {
+              <a class="btn-add outline" [routerLink]="['/certifications', cert.id]">Détails</a>
+            }
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (nextUrl()) {
+      <div class="more">
+        <button class="btn btn-ghost" (click)="loadMore()" [disabled]="loadingMore()">
+          {{ loadingMore() ? 'Chargement…' : 'Afficher plus' }}
+        </button>
+      </div>
+    }
+  }
+}

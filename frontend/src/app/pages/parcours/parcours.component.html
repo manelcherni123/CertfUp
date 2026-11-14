@@ -1,0 +1,84 @@
+<div class="head">
+  <div>
+    <h1>Mon parcours de certification</h1>
+    <p class="muted">Suivez vos certifications.</p>
+  </div>
+  <select class="filter" [(ngModel)]="statutFilter">
+    <option value="">Tous les statuts</option>
+    @for (s of statuts; track s.code) {
+      <option [value]="s.code">{{ s.label }}</option>
+    }
+  </select>
+</div>
+
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+<div class="stats">
+  <div class="surface stat">
+    <strong>{{ items().length }}</strong>
+    <span class="muted">Certifications</span>
+  </div>
+  <div class="surface stat">
+    <strong>{{ countBy('en_cours') }}</strong>
+    <span class="muted">En cours</span>
+  </div>
+  <div class="surface stat">
+    <strong>{{ countBy('obtenue') }}</strong>
+    <span class="muted">Obtenues</span>
+  </div>
+  <div class="surface stat">
+    <strong>{{ countBy('abandonnee') }}</strong>
+    <span class="muted">Abandonnées</span>
+  </div>
+  <div class="surface stat">
+    <strong>{{ totalHeures() }}</strong>
+    <span class="muted">Heures estimées</span>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="spinner"></div>
+} @else if (filtered().length === 0) {
+  <div class="surface empty-state">
+    @if (items().length === 0) {
+      Votre parcours est vide. Ajoutez des certifications depuis le
+      <a routerLink="/catalog">catalogue</a>.
+    } @else {
+      Aucun élément avec ce statut.
+    }
+  </div>
+} @else {
+  <div class="items">
+    @for (item of filtered(); track item.id) {
+      <article class="surface item">
+        <div class="item-main">
+          <div class="item-badges">
+            <span class="badge badge-primary">{{ item.certification.code }}</span>
+            <span class="badge" [ngClass]="statutBadge(item.statut)">{{ item.statut_label }}</span>
+            @if (item.certification.incluse_bourse) {
+              <span class="badge badge-teal">Bourse</span>
+            }
+          </div>
+          <h2>{{ item.certification.nom }}</h2>
+          <p class="muted">{{ item.certification.fournisseur }}</p>
+          <div class="tags">
+            <span class="badge badge-gray">{{ item.certification.domaine_label }}</span>
+            <span class="badge badge-gray">Niveau {{ item.certification.niveau_label }}</span>
+          </div>
+          <div class="meta muted">
+            <span>Préparation : {{ formatHeures(item.certification.duree_preparation_heures) }}</span>
+            <span>{{ formatPrice(item.certification.prix, item.certification.devise) }}</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-danger btn-sm" (click)="remove(item)">Retirer</button>
+        </div>
+      </article>
+    }
+  </div>
+}

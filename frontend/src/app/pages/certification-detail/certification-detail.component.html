@@ -1,0 +1,103 @@
+@if (loading()) {
+  <div class="spinner"></div>
+} @else if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+} @else if (cert(); as c) {
+  <a class="back" routerLink="/catalog">← Retour au catalogue</a>
+
+  @if (message()) {
+    <div class="alert alert-info">{{ message() }}</div>
+  }
+
+  <article class="surface detail">
+    <header class="detail-head">
+      <div>
+        <div class="head-badges">
+          <span class="badge badge-primary">{{ c.code }}</span>
+          @if (c.incluse_bourse) {
+            <span class="badge badge-teal">Incluse dans la bourse</span>
+          } @else {
+            <span class="badge badge-gray">Hors bourse</span>
+          }
+          @if (c.a_examen_blanc) {
+            <span class="badge badge-warning">Examen blanc disponible</span>
+          }
+        </div>
+        <h1>{{ c.nom }}</h1>
+        <p class="muted provider">{{ c.fournisseur }}</p>
+      </div>
+      <div class="head-actions">
+        @if (c.dans_mon_parcours) {
+          <a class="btn btn-ghost" routerLink="/parcours">Dans votre parcours</a>
+        } @else if (auth.currentUser()?.role === 'student') {
+          <button class="btn btn-primary" (click)="addToParcours()" [disabled]="adding()">
+            {{ adding() ? 'Ajout…' : 'Ajouter au parcours' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <span class="fact-label">Domaine</span>
+        <strong>{{ c.domaine_label }}</strong>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Niveau</span>
+        <strong>{{ c.niveau_label }}</strong>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Préparation estimée</span>
+        <strong>{{ formatHeures(c.duree_preparation_heures) }}</strong>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Durée de l'examen</span>
+        <strong>{{ c.duree_examen_minutes ? c.duree_examen_minutes + ' min' : '—' }}</strong>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Tarif</span>
+        <strong>{{ formatPrice(c.prix, c.devise) }}</strong>
+      </div>
+    </div>
+
+    @if (c.description) {
+      <section>
+        <h2>Présentation</h2>
+        <p>{{ c.description }}</p>
+      </section>
+    }
+
+    @if (c.competences && c.competences.length) {
+      <section>
+        <h2>Compétences visées</h2>
+        <ul>
+          @for (item of c.competences; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (c.prerequis && c.prerequis.length) {
+      <section>
+        <h2>Prérequis</h2>
+        <ul>
+          @for (item of c.prerequis; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (c.debouches && c.debouches.length) {
+      <section>
+        <h2>Débouchés</h2>
+        <ul>
+          @for (item of c.debouches; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+  </article>
+}

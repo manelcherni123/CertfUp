@@ -1,0 +1,104 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head__text">
+      <h1>{{ user()?.first_name }}, voici les certifications faites pour vous</h1>
+      <p class="page-head__lead">Classées par un moteur de recommandation basé sur le contenu (TF-IDF et similarité cosinus, scikit-learn) qui croise votre profil,
+        vos objectifs, vos favoris et votre parcours avec le catalogue TEK-UP. Chaque score est calculé, jamais estimé à la main.</p>
+    </div>
+    <div class="page-head__actions">
+      <button mat-stroked-button type="button" (click)="recompute()" [disabled]="computing() || loading()">
+        @if (computing()) { <span class="btn-spinner"></span>Calcul en cours… } @else { Recalculer les recommandations }
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="computing card"><span class="pulse material-symbols-rounded">auto_awesome</span>
+      <div><strong>Analyse de votre profil…</strong><p class="subtle">Le moteur compare votre profil aux certifications du catalogue.</p></div></div>
+    @for (i of [1, 2, 3]; track i) { <div class="skeleton" style="height: 150px; margin-top: 12px; border-radius: 12px"></div> }
+  } @else if (error()) {
+    <app-empty-state illustration="error" title="Les recommandations n'ont pas pu être calculées" [text]="error()">
+      <button mat-flat-button type="button" (click)="load()">Réessayer</button>
+    </app-empty-state>
+  } @else if (data(); as d) {
+    @if (d.statut === 'profil_incomplet') {
+      <app-empty-state illustration="profile" title="Complétez votre profil pour obtenir des recommandations"
+        text="Le moteur a besoin d'au moins vos centres d'intérêt ou vos objectifs de carrière. Aucune recommandation n'est inventée en attendant.">
+        <a mat-flat-button routerLink="/profil">Compléter mon profil</a>
+      </app-empty-state>
+      <div class="missing card">
+        <h3>Informations manquantes</h3>
+        <ul>@for (m of d.profil_manquants; track m.champ) { <li><span class="material-symbols-rounded">radio_button_unchecked</span>{{ m.label }}</li> }</ul>
+      </div>
+    } @else if (d.statut === 'aucun_resultat') {
+      <app-empty-state illustration="recommendations" title="Aucune certification ne correspond suffisamment à votre profil"
+        text="Aucune certification disponible n'atteint le seuil de pertinence. Élargissez vos centres d'intérêt ou consultez le catalogue complet.">
+        <a mat-flat-button routerLink="/certifications">Consulter le catalogue</a>
+        <a mat-stroked-button routerLink="/profil">Modifier mon profil</a>
+      </app-empty-state>
+    } @else {
+      @if (d.profil_manquants.length) {
+        <div class="callout info partial"><span class="material-symbols-rounded">tips_and_updates</span>
+          <div>Profil partiel : {{ d.profil_manquants.length }} information(s) manquante(s)
+            ({{ missingText(d) }}). Les résultats seront plus précis une fois votre <a routerLink="/profil">profil complété</a>.</div></div>
+      }
+      <div class="toolbar row-between">
+        <div class="row" role="group" aria-label="Filtrer par domaine">
+          <button type="button" class="chip-toggle" [class.is-on]="!domainFilter()" (click)="domainFilter.set('')">Toutes ({{ d.results.length }})</button>
+          @for (dm of domains(); track dm.code) {
+            <button type="button" class="chip-toggle" [class.is-on]="domainFilter() === dm.code" (click)="domainFilter.set(dm.code)">{{ dm.label }} ({{ dm.count }})</button>
+          }
+        </div>
+        <span class="subtle">Calculées le {{ d.date_generation | frDate: 'time' }}, modèle {{ d.methode.version }}</span>
+      </div>
+
+      <ol class="recos">
+        @for (r of results(); track r.id) {
+          <li class="reco appear">
+            <div class="reco__rank" [attr.aria-label]="'Rang ' + r.rang">{{ r.rang }}</div>
+            <app-cert-visual class="reco__visual" [domain]="r.certification.domaine" [provider]="r.certification.fournisseur" [code]="r.certification.code_examen || r.certification.code" />
+            <div class="reco__body">
+              <div class="row-between">
+                <div><span class="subtle">{{ r.certification.fournisseur }}, {{ r.certification.domaine_label }}</span>
+                  <h3><a [routerLink]="['/certifications', r.certification.id]">{{ r.certification.nom }}</a></h3></div>
+                <div class="score" [matTooltip]="'Score de pertinence calculé : ' + r.score.toFixed(3)">
+                  <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="t" /><circle cx="22" cy="22" r="18" class="b" [attr.stroke-dasharray]="(r.score * 113.1) + ' 113.1'" /></svg>
+                  <span>{{ r.score_pourcentage }}<small>%</small></span>
+                </div>
+              </div>
+              <div class="row tags">
+                @if (r.certification.niveau_label) { <span class="badge royal">{{ r.certification.niveau_label }}</span> }
+                @else if (r.details.niveau_utilise) { <span class="badge outline" matTooltip="Niveau estimé d'après l'intitulé, non officiel">Niveau estimé</span> }
+                @if (r.details.est_favori) { <span class="badge error"><span class="material-symbols-rounded icon-fill">favorite</span>Dans vos favoris</span> }
+                @if (r.certification.statut_verification === 'verifie') { <span class="badge success">Fiche vérifiée</span> }
+                @if (r.certification.nb_examens_blancs) { <span class="badge violet">Examen blanc disponible</span> }
+              </div>
+              <ul class="reasons">@for (reason of r.details.raisons.slice(0, 3); track reason.texte) { <li>{{ reason.texte }}</li> }</ul>
+              @if (r.details.competences_correspondantes.length) {
+                <div class="match"><span class="subtle">Compétences correspondantes</span>
+                  <div class="row">@for (s of r.details.competences_correspondantes; track s) { <span class="badge teal">{{ s }}</span> }</div></div>
+              }
+              <div class="reco__actions">
+                <button mat-flat-button type="button" class="btn-teal" (click)="start(r)"><span class="material-symbols-rounded">rocket_launch</span>Commencer cette certification</button>
+                <a mat-stroked-button [routerLink]="['/certifications', r.certification.id]">Voir les détails</a>
+                <app-favorite-button [certificationId]="r.certification.id" [certificationName]="r.certification.nom" [active]="r.certification.est_favori" />
+                <button mat-button type="button" (click)="expanded.set(expanded() === r.id ? null : r.id)" [attr.aria-expanded]="expanded() === r.id">
+                  {{ expanded() === r.id ? 'Masquer le calcul' : 'Comprendre le score' }}</button>
+              </div>
+              @if (expanded() === r.id) {
+                <div class="breakdown">
+                  @for (c of components(r); track c.key) {
+                    <div class="bd"><span class="bd__label">{{ c.label }} <span class="subtle">poids {{ pct(c.weight) }} %</span></span>
+                      <div class="bd__track"><div class="bd__fill" [style.width.%]="pct(c.value)"></div></div>
+                      <span class="bd__val">{{ pct(c.value) }} %</span></div>
+                  }
+                  <p class="subtle">Score = somme pondérée des composantes ; seuil minimal {{ pct(d.methode.seuil) }} %.</p>
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  }
+</div>

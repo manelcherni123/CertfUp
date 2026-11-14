@@ -1,0 +1,65 @@
+<a class="back" routerLink="/demandes-examen">&larr; Retour à mes demandes</a>
+
+<div class="surface form-card">
+  <h1>Nouvelle demande d'examen</h1>
+  <p class="muted">
+    Sélectionnez la certification officielle pour laquelle vous souhaitez passer l'examen.
+  </p>
+
+  @if (success()) {
+    <div class="alert alert-success">{{ success() }}</div>
+  }
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  } @else {
+    <div class="field">
+      <label for="certification">Certification</label>
+      <select
+        id="certification"
+        [ngModel]="certificationId()"
+        (ngModelChange)="certificationId.set($event)"
+      >
+        <option [ngValue]="null" disabled>Choisir une certification…</option>
+        @for (cert of certifications(); track cert.id) {
+          <option [ngValue]="cert.id">{{ cert.nom }} ({{ cert.code }})</option>
+        }
+      </select>
+    </div>
+
+    @if (selected(); as cert) {
+      <div class="cert-info">
+        <div class="cert-info-head">
+          <span class="badge badge-primary">{{ cert.code }}</span>
+          <span class="badge badge-gray">{{ cert.domaine_label }}</span>
+          <span class="badge badge-gray">Niveau {{ cert.niveau_label }}</span>
+        </div>
+        <h2>{{ cert.nom }}</h2>
+        <p class="muted">{{ cert.fournisseur }}</p>
+        <div class="cert-facts">
+          <span>Préparation : {{ cert.duree_preparation_heures }} h</span>
+          <span>{{ formatPrice(cert.prix, cert.devise) }}</span>
+        </div>
+      </div>
+    }
+
+    <div class="field">
+      <label for="message">Message (optionnel)</label>
+      <textarea
+        id="message"
+        rows="3"
+        maxlength="2000"
+        placeholder="Motivation, disponibilité…"
+        [ngModel]="message()"
+        (ngModelChange)="message.set($event)"
+      ></textarea>
+    </div>
+
+    <button class="btn btn-primary" [disabled]="submitting() || !certificationId()" (click)="submit()">
+      {{ submitting() ? 'Envoi…' : 'Envoyer la demande' }}
+    </button>
+  }
+</div>

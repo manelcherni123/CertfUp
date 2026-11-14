@@ -1,0 +1,120 @@
+<div class="page">
+  @if (loading()) {
+    <div class="skeleton" style="height: 380px; border-radius: 20px"></div>
+  } @else if (error()) {
+    <app-empty-state illustration="error" title="Tentative introuvable" [text]="error()"><a mat-flat-button routerLink="/examens">Retour aux examens</a></app-empty-state>
+  } @else if (attempt(); as a) {
+    @if (a.statut === 'en_cours') {
+      <!-- ============ PASSAGE ============ -->
+      <section class="exam-bar card">
+        <div class="grow">
+          <span class="subtle">{{ a.examen.certification.nom }}</span>
+          <h1>{{ a.examen.titre }}</h1>
+          <div class="progress-track"><div class="progress-fill" [style.width.%]="progress()"></div></div>
+          <span class="subtle">{{ answeredCount() }} / {{ questions().length }} réponses@if (saveState() === 'saving') {, enregistrement…} @else if (saveState() === 'saved') {, réponses enregistrées} @else if (saveState() === 'error') {<span class="err">, enregistrement en échec : nouvel essai à la prochaine question</span>}</span>
+        </div>
+        <div class="clock" [class.urgent]="urgent()" role="timer" [attr.aria-label]="'Temps restant ' + clock()">
+          <span class="material-symbols-rounded">timer</span>{{ clock() }}</div>
+      </section>
+
+      <div class="exam-layout">
+        <nav class="qnav card" aria-label="Questions">
+          <h3>Questions</h3>
+          <div class="qgrid">
+            @for (q of questions(); track q.id; let i = $index) {
+              <button type="button" class="qbtn" [class.current]="i === index()" [class.answered]="(answers()[q.id] ?? []).length"
+                (click)="go(i)" [attr.aria-label]="'Question ' + (i + 1) + ((answers()[q.id] ?? []).length ? ', répondue' : ', sans réponse')"
+                [attr.aria-current]="i === index() ? 'step' : null">{{ i + 1 }}</button>
+            }
+          </div>
+          <button mat-flat-button type="button" class="finish" (click)="finish()" [disabled]="submitting()">
+            @if (submitting()) {<span class="btn-spinner"></span>Correction…} @else {Terminer l'examen}</button>
+        </nav>
+
+        @if (question(); as q) {
+          <section class="qcard card" aria-live="polite">
+            <div class="row-between"><span class="badge violet">Question {{ index() + 1 }} sur {{ questions().length }}</span><span class="subtle">{{ q.theme }}</span></div>
+            <h2 class="qtext">{{ q.texte }}</h2>
+            <p class="subtle">{{ q.type_reponse === 'multiple' ? 'Sélectionnez ' + q.nb_reponses_attendues + ' réponses.' : 'Sélectionnez une réponse.' }}</p>
+            <div class="options" [attr.role]="q.type_reponse === 'multiple' ? 'group' : 'radiogroup'">
+              @for (o of q.options; track o.id; let oi = $index) {
+                <button type="button" class="option" [class.on]="isSelected(q.id, o.id)"
+                  [attr.role]="q.type_reponse === 'multiple' ? 'checkbox' : 'radio'" [attr.aria-checked]="isSelected(q.id, o.id)"
+                  (click)="choose(q.id, o.id, q.type_reponse === 'multiple')">
+                  <span class="option__key" [class.square]="q.type_reponse === 'multiple'">{{ 'ABCDEF'[oi] }}</span>
+                  <span class="grow">{{ o.texte }}</span>
+                  @if (isSelected(q.id, o.id)) { <span class="material-symbols-rounded icon-fill">check_circle</span> }
+                </button>
+              }
+            </div>
+            <div class="qfoot">
+              <button mat-stroked-button type="button" (click)="go(index() - 1)" [disabled]="index() === 0"><span class="material-symbols-rounded">chevron_left</span>Question précédente</button>
+              @if (index() < questions().length - 1) {
+                <button mat-flat-button type="button" (click)="go(index() + 1)">Question suivante<span class="material-symbols-rounded" iconPositionEnd>chevron_right</span></button>
+              } @else {
+                <button mat-flat-button type="button" class="btn-success" (click)="finish()" [disabled]="submitting()">Terminer l'examen</button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    } @else {
+      <!-- ============ CORRECTION ============ -->
+      @if (correction(); as c) {
+        <section class="result card" [class.pass]="a.statut === 'reussi'">
+          <div class="result__score">
+            <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="t" /><circle cx="22" cy="22" r="18" class="b" [attr.stroke-dasharray]="(+(a.pourcentage ?? 0) / 100 * 113.1) + ' 113.1'" /></svg>
+            <div><strong>{{ a.pourcentage | pct }}<small>%</small></strong><span>{{ a.score }} / {{ a.score_max }}</span></div>
+          </div>
+          <div class="result__text">
+            <span class="badge" [class.success]="a.statut === 'reussi'" [class.error]="a.statut !== 'reussi'">{{ a.statut_label }}</span>
+            <h1>{{ a.statut === 'reussi' ? 'Examen blanc réussi' : 'Pas encore : continuez à réviser' }}</h1>
+            <p class="muted">{{ a.examen.titre }}. Seuil de réussite : {{ a.note_reussite }} %. Durée : {{ duration(a.duree_effective_secondes) }}.
+              @if (a.soumise_automatiquement) { Soumission automatique à la fin du temps. }</p>
+            <div class="counts">
+              <span class="ok"><span class="material-symbols-rounded icon-fill">check_circle</span>{{ c.bonnes_reponses }} bonnes réponses</span>
+              <span class="ko"><span class="material-symbols-rounded icon-fill">cancel</span>{{ c.mauvaises_reponses }} mauvaises réponses</span>
+              <span class="na"><span class="material-symbols-rounded">radio_button_unchecked</span>{{ c.sans_reponse }} sans réponse</span>
+            </div>
+            <div class="row"><a mat-flat-button routerLink="/examens">Retour aux examens</a><a mat-stroked-button routerLink="/planning">Mon planning</a></div>
+          </div>
+          @if (a.statut === 'reussi') { <app-illustration name="success" class="result__ill" /> }
+        </section>
+
+        <section class="themes card">
+          <h3>Résultats par thème</h3>
+          @for (t of c.par_theme; track t.theme) {
+            <div class="theme"><span>{{ t.theme }}</span><div class="progress-track"><div class="progress-fill" [style.width.%]="pct(t.correctes, t.total)"></div></div>
+              <span class="subtle">{{ t.correctes }} / {{ t.total }}</span></div>
+          }
+        </section>
+
+        <div class="row-between corr-head"><h2>Correction détaillée</h2>
+          <mat-button-toggle-group hideSingleSelectionIndicator [value]="filter()" (change)="filter.set($event.value)" aria-label="Filtrer la correction">
+            <mat-button-toggle value="toutes">Toutes</mat-button-toggle><mat-button-toggle value="erreurs">Mes erreurs</mat-button-toggle>
+          </mat-button-toggle-group></div>
+        <ol class="corrections">
+          @for (q of shownCorrections(); track q.position) {
+            <li class="corr card" [class.ok]="q.est_correcte">
+              <div class="row-between"><span class="badge" [class.success]="q.est_correcte" [class.error]="!q.est_correcte">
+                <span class="material-symbols-rounded">{{ q.est_correcte ? 'check' : 'close' }}</span>Question {{ q.position }}{{ !q.repondue ? ', sans réponse' : '' }}</span>
+                <span class="subtle">{{ q.theme }}</span></div>
+              <h3>{{ q.question }}</h3>
+              <ul class="copts">
+                @for (o of q.options; track o.id) {
+                  <li [class.right]="o.est_correcte" [class.wrong]="o.selectionnee && !o.est_correcte">
+                    <span class="material-symbols-rounded">{{ o.est_correcte ? 'check_circle' : o.selectionnee ? 'cancel' : 'radio_button_unchecked' }}</span>
+                    <span class="grow">{{ o.texte }}</span>
+                    @if (o.selectionnee) { <span class="tag">Votre réponse</span> }
+                    @if (o.est_correcte) { <span class="tag ok">Réponse correcte</span> }
+                  </li>
+                }
+              </ul>
+              @if (q.explication) { <p class="explain"><span class="material-symbols-rounded">lightbulb</span>{{ q.explication }}</p> }
+            </li>
+          } @empty { <p class="muted">Aucune erreur : bravo !</p> }
+        </ol>
+      }
+    }
+  }
+</div>

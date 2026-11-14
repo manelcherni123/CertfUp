@@ -1,0 +1,73 @@
+<div class="head">
+  <div>
+    <h1>Demandes d'examen</h1>
+    <p class="muted">Acceptez ou refusez les demandes de passage d'examen officiel.</p>
+  </div>
+  <select class="filter" [ngModel]="statutFilter()" (ngModelChange)="onFilterChange($event)">
+    @for (f of filters; track f.code) {
+      <option [value]="f.code">{{ f.label }}</option>
+    }
+  </select>
+</div>
+
+@if (message()) {
+  <div class="alert alert-info">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <div class="spinner"></div>
+} @else if (requests().length === 0) {
+  <div class="surface empty-state">Aucune demande pour ce filtre.</div>
+} @else {
+  <div class="requests">
+    @for (request of requests(); track request.id) {
+      <article class="surface request">
+        <div class="request-main">
+          <div class="request-badges">
+            <span class="badge badge-primary">{{ request.certification.code }}</span>
+            <span class="badge" [class]="statusBadge(request.statut)">{{ request.statut }}</span>
+          </div>
+          <h2>{{ request.certification.nom }}</h2>
+          <p class="muted">
+            {{ request.student.first_name }} {{ request.student.last_name }}
+            ({{ request.student.email }}) · {{ formatDate(request.created_at) }}
+          </p>
+          @if (request.message) {
+            <p class="motif"><strong>Message :</strong> {{ request.message }}</p>
+          }
+          @if (request.motif_decision) {
+            <p class="motif"><strong>Motif :</strong> {{ request.motif_decision }}</p>
+          }
+        </div>
+
+        <div class="request-actions">
+          <textarea
+            rows="2"
+            placeholder="Motif (optionnel)"
+            [ngModel]="motifFor(request.id)"
+            (ngModelChange)="setMotif(request.id, $event)"
+          ></textarea>
+          <div class="action-buttons">
+            <button
+              class="btn btn-primary btn-sm"
+              [disabled]="isSaving(request.id)"
+              (click)="decide(request, 'acceptee')"
+            >
+              Accepter
+            </button>
+            <button
+              class="btn btn-danger btn-sm"
+              [disabled]="isSaving(request.id)"
+              (click)="decide(request, 'refusee')"
+            >
+              Refuser
+            </button>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+}

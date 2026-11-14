@@ -1,0 +1,77 @@
+<div class="page">
+  @if (loading()) { <div class="skeleton" style="height: 320px"></div> }
+  @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <header class="page-head">
+        <div class="page-head__text"><h1>{{ id() ? "Modifier l'examen blanc" : 'Nouvel examen blanc' }}</h1>
+          <p class="page-head__lead">Les bonnes réponses ne sont jamais envoyées aux étudiants avant la soumission ; la correction est calculée par le serveur.</p></div>
+      </header>
+
+      <section class="card general">
+        <h2>Informations générales</h2>
+        <div class="grid">
+          <mat-form-field class="span2"><mat-label>Certification associée</mat-label>
+            <mat-select formControlName="certification_id" required>
+              @for (c of certifications(); track c.id) { <mat-option [value]="c.id">{{ c.nom }} ({{ c.code }})</mat-option> }
+            </mat-select>
+            @if (form.controls.certification_id.invalid) { <mat-error>Choisissez une certification.</mat-error> }</mat-form-field>
+          <mat-form-field class="span2"><mat-label>Titre</mat-label><input matInput formControlName="titre" required />
+            @if (form.controls.titre.invalid) { <mat-error>Le titre est obligatoire.</mat-error> }</mat-form-field>
+          <mat-form-field><mat-label>Durée (minutes)</mat-label><input matInput type="number" formControlName="duree_minutes" min="1" max="300" />
+            @if (form.controls.duree_minutes.invalid) { <mat-error>Entre 1 et 300 minutes.</mat-error> }</mat-form-field>
+          <mat-form-field><mat-label>Note de réussite (%)</mat-label><input matInput type="number" formControlName="note_reussite" min="0" max="100" />
+            @if (form.controls.note_reussite.invalid) { <mat-error>Entre 0 et 100 %.</mat-error> }</mat-form-field>
+          <mat-form-field class="span2"><mat-label>Consignes</mat-label><textarea matInput rows="2" formControlName="consignes"></textarea></mat-form-field>
+          <mat-slide-toggle formControlName="est_publie">Publié (visible par les étudiants ayant commencé la certification)</mat-slide-toggle>
+        </div>
+      </section>
+
+      <div class="row-between qhead"><h2>Questions ({{ questions.length }})</h2>
+        <button mat-stroked-button type="button" (click)="addQuestion()"><span class="material-symbols-rounded">add</span>Ajouter une question</button></div>
+
+      <ol class="questions" formArrayName="questions">
+        @for (q of questions.controls; track q; let i = $index; let last = $last) {
+          <li class="card q" [formGroupName]="i" [id]="'q-' + i" [class.is-error]="q.invalid && q.touched">
+            <div class="q__head">
+              <span class="q__num">{{ i + 1 }}</span>
+              <span class="grow subtle">Position {{ i + 1 }}</span>
+              <button mat-icon-button type="button" (click)="move(i, -1)" [disabled]="i === 0" matTooltip="Monter" aria-label="Monter la question"><span class="material-symbols-rounded">arrow_upward</span></button>
+              <button mat-icon-button type="button" (click)="move(i, 1)" [disabled]="last" matTooltip="Descendre" aria-label="Descendre la question"><span class="material-symbols-rounded">arrow_downward</span></button>
+              <button mat-icon-button type="button" (click)="duplicate(i)" matTooltip="Dupliquer" aria-label="Dupliquer la question"><span class="material-symbols-rounded">content_copy</span></button>
+              <button mat-icon-button type="button" (click)="removeQuestion(i)" matTooltip="Supprimer" aria-label="Supprimer la question"><span class="material-symbols-rounded">delete</span></button>
+            </div>
+            <div class="grid">
+              <mat-form-field class="span2"><mat-label>Énoncé</mat-label><textarea matInput rows="2" formControlName="texte" required></textarea>
+                @if (q.get('texte')?.invalid) { <mat-error>L'énoncé est obligatoire.</mat-error> }</mat-form-field>
+              <mat-form-field><mat-label>Thème</mat-label><input matInput formControlName="theme" required />
+                @if (q.get('theme')?.invalid) { <mat-error>Le thème est obligatoire.</mat-error> }</mat-form-field>
+              <mat-form-field><mat-label>Explication (affichée après correction)</mat-label><input matInput formControlName="explication" /></mat-form-field>
+            </div>
+            <div class="opts" formArrayName="options">
+              @for (o of options(q).controls; track o; let j = $index) {
+                <div class="opt" [formGroupName]="j" [class.correct]="o.value.est_correcte">
+                  <span class="opt__key">{{ letters[j] }}</span>
+                  <mat-form-field class="grow" subscriptSizing="dynamic"><mat-label>Option {{ letters[j] }}</mat-label><input matInput formControlName="texte" required /></mat-form-field>
+                  <mat-checkbox formControlName="est_correcte">Bonne réponse</mat-checkbox>
+                  <button mat-icon-button type="button" (click)="removeOption(q, j)" [disabled]="options(q).length <= 2" aria-label="Retirer l'option"><span class="material-symbols-rounded">close</span></button>
+                </div>
+              }
+              <div class="row-between">
+                <button mat-button type="button" (click)="addOption(q)" [disabled]="options(q).length >= 6"><span class="material-symbols-rounded">add</span>Ajouter une option</button>
+                @if (options(q).hasError('noCorrect')) { <span class="err">Cochez au moins une bonne réponse.</span> }
+                @else if (options(q).hasError('count')) { <span class="err">Entre 2 et 6 options.</span> }
+                @else { <span class="subtle">{{ options(q).length }} options, plusieurs bonnes réponses possibles</span> }
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+
+      @if (error()) { <div class="dlg-error" role="alert"><span class="material-symbols-rounded">error</span>{{ error() }}</div> }
+      <div class="savebar">
+        <a mat-button routerLink="/admin/examens-blancs" (click)="$event.preventDefault(); cancel()">Annuler</a>
+        <button mat-flat-button type="submit" [disabled]="saving()">@if (saving()) {<span class="btn-spinner"></span>}{{ id() ? 'Enregistrer' : "Créer l'examen" }}</button>
+      </div>
+    </form>
+  }
+</div>
