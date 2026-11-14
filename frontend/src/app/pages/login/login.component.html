@@ -1,36 +1,141 @@
-<div class="auth-wrap">
-  <div class="surface auth-card">
-    <h1>Connexion</h1>
-    <p class="muted">Accédez à votre parcours de certifications.</p>
+<div class="login-page">
+  <!-- Panneau gauche : identité -->
+  <aside class="hero" aria-hidden="false">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
 
-    @if (error()) {
-      <div class="alert alert-error">{{ error() }}</div>
-    }
+    <div class="brand">
+      <span class="brand-logo">CU</span>
+      <span class="brand-name">CertiUp</span>
+    </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <div class="field">
-        <label for="email">Email académique</label>
-        <input id="email" type="email" formControlName="email" placeholder="prenom.nom@exemple.tn" />
-        @if (form.controls.email.invalid && form.controls.email.touched) {
-          <small class="muted">Un email valide est requis.</small>
-        }
-      </div>
-
-      <div class="field">
-        <label for="password">Mot de passe</label>
-        <input id="password" type="password" formControlName="password" placeholder="••••••••" />
-        @if (form.controls.password.invalid && form.controls.password.touched) {
-          <small class="muted">Le mot de passe est requis.</small>
-        }
-      </div>
-
-      <button class="btn btn-primary" type="submit" [disabled]="loading()">
-        {{ loading() ? 'Connexion…' : 'Se connecter' }}
-      </button>
-    </form>
-
-    <p class="muted auth-alt">
-      Pas encore de compte ? <a routerLink="/register">S'inscrire</a>
+    <h1 class="hero-title">
+      Préparez vos <em>certifications</em><br />avec méthode.
+    </h1>
+    <p class="hero-text">
+      Explorez le catalogue, suivez votre parcours et entraînez-vous avec des examens blancs,
+      en un seul endroit.
     </p>
-  </div>
+
+    <svg class="hero-illustration" viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#4f46e5" />
+          <stop offset="1" stop-color="#7c3aed" />
+        </linearGradient>
+        <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee" />
+          <stop offset="1" stop-color="#3b82f6" />
+        </linearGradient>
+        <filter id="lsh" filterUnits="userSpaceOnUse" x="-60" y="-40" width="540" height="440">
+          <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#312e81" flood-opacity=".25" />
+        </filter>
+      </defs>
+      <g filter="url(#lsh)">
+        <rect x="70" y="40" width="270" height="190" rx="18" fill="#fff" />
+        <rect x="70" y="40" width="270" height="44" rx="18" fill="url(#lg1)" />
+        <rect x="70" y="66" width="270" height="18" fill="url(#lg1)" />
+        <text x="92" y="68" font-family="inherit" font-weight="700" font-size="14" fill="#fff">CERTIFICAT</text>
+        <rect x="92" y="108" width="150" height="9" rx="4.5" fill="#1e1b4b" />
+        <rect x="92" y="128" width="190" height="7" rx="3.5" fill="#c7d2fe" />
+        <rect x="92" y="144" width="165" height="7" rx="3.5" fill="#e0e7ff" />
+        <circle cx="295" cy="190" r="26" fill="url(#lg2)" />
+        <path d="M283 190l9 9 17-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M280 210l-8 30 23-9 23 9-8-30z" fill="#6366f1" />
+      </g>
+      <g filter="url(#lsh)">
+        <rect x="14" y="170" width="130" height="62" rx="14" fill="#fff" />
+        <circle cx="44" cy="201" r="16" fill="#eef2ff" />
+        <text x="44" y="206" text-anchor="middle" font-family="inherit" font-weight="700" font-size="13" fill="#4f46e5">92</text>
+        <text x="70" y="197" font-family="inherit" font-weight="600" font-size="11" fill="#1e1b4b">Examen blanc</text>
+        <text x="70" y="213" font-family="inherit" font-size="10" fill="#6b7280">Score : 92 %</text>
+      </g>
+      <g filter="url(#lsh)">
+        <rect x="270" y="262" width="136" height="54" rx="14" fill="#fff" />
+        <rect x="284" y="278" width="108" height="8" rx="4" fill="#e0e7ff" />
+        <rect x="284" y="278" width="72" height="8" rx="4" fill="url(#lg1)" />
+        <text x="284" y="304" font-family="inherit" font-size="10" fill="#6b7280">Parcours : 66 %</text>
+      </g>
+      <path d="M160 18l38-16 38 16-38 16z" fill="#1e1b4b" />
+      <path d="M178 28v14c0 6 38 6 40 0V28l-20 8z" fill="#312e81" />
+      <path d="M236 18v22" stroke="#22d3ee" stroke-width="3" />
+      <circle cx="236" cy="43" r="4" fill="#22d3ee" />
+    </svg>
+  </aside>
+
+  <!-- Panneau droit : formulaire -->
+  <section class="panel">
+    <div class="card">
+      <div class="brand brand-mobile">
+        <span class="brand-logo">CU</span>
+        <span class="brand-name">CertiUp</span>
+      </div>
+
+      <h2>Bon retour 👋</h2>
+      <p class="sub">Connectez-vous à votre espace CertiUp.</p>
+
+      @if (error()) {
+        <div class="alert alert-error" role="alert">{{ error() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="email">Adresse e-mail</label>
+          <div class="input-wrap">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <path d="M3 8l9 6 9-6" />
+            </svg>
+            <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="prenom.nom@tek-up.tn" />
+          </div>
+          @if (form.controls.email.invalid && form.controls.email.touched) {
+            <small class="field-error">Un email valide est requis.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <div class="input-wrap">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 018 0v3" />
+            </svg>
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              class="eye"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+                @if (showPassword()) {
+                  <path d="M3 3l18 18" />
+                }
+              </svg>
+            </button>
+          </div>
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <small class="field-error">Le mot de passe est requis.</small>
+          }
+        </div>
+
+        <button class="btn btn-primary submit" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <div class="divider"><span>ou</span></div>
+      <a class="btn btn-outline" routerLink="/register">Créer un compte étudiant</a>
+
+      <p class="copyright">© 2026 TEK-UP University</p>
+    </div>
+  </section>
 </div>

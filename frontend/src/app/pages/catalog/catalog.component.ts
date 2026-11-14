@@ -63,6 +63,32 @@ export class CatalogComponent implements OnInit, OnDestroy {
     this.load(true);
   }
 
+  setDomaine(code: string): void {
+    this.domaine.set(code);
+    this.load(true);
+  }
+
+  setNiveau(code: string): void {
+    this.niveau.set(code);
+    this.load(true);
+  }
+
+  /** Labels courts pour les pills (ex. « Réseaux et télécoms » → « Réseaux ») */
+  shortDomainLabel(label: string): string {
+    const map: Record<string, string> = {
+      Cloud: 'Cloud',
+      'IA et Data': 'IA et Data',
+      Cybersécurité: 'Cybersécurité',
+      'Réseaux et télécoms': 'Réseaux',
+      'Développement logiciel': 'Développement',
+      'DevOps et automatisation': 'DevOps',
+      'Bases de données': 'Bases de données',
+      'Gestion de projet': 'Gestion projet',
+      'Administration système': 'Admin système',
+    };
+    return map[label] ?? label;
+  }
+
   load(reset: boolean): void {
     this.loading.set(reset);
     this.loadingMore.set(!reset);

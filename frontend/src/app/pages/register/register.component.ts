@@ -36,11 +36,29 @@ export class RegisterComponent {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly success = signal(false);
+  readonly showPassword = signal(false);
 
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router
   ) {}
+
+  togglePassword(): void {
+    this.showPassword.update((v) => !v);
+  }
+
+  isSelected(code: string): boolean {
+    return (this.form.controls.centres_interet.value ?? []).includes(code);
+  }
+
+  get selectedCount(): number {
+    return this.form.controls.centres_interet.value?.length ?? 0;
+  }
+
+  get passwordMismatch(): boolean {
+    const { password, password_confirm } = this.form.controls;
+    return password_confirm.touched && !!password_confirm.value && password.value !== password_confirm.value;
+  }
 
   toggleInteret(code: string): void {
     const control = this.form.controls.centres_interet;
@@ -52,7 +70,7 @@ export class RegisterComponent {
   }
 
   submit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.passwordMismatch) {
       this.form.markAllAsTouched();
       return;
     }
@@ -78,7 +96,11 @@ export class RegisterComponent {
           this.router.navigate(['/login']);
         },
         error: (err: HttpErrorResponse) => {
-          this.error.set(firstErrorMessage(err, "L'inscription a échoué."));
+          this.error.set(
+            err.status === 0
+              ? 'Serveur injoignable. Vérifiez votre connexion.'
+              : firstErrorMessage(err, "L'inscription a échoué.")
+          );
         },
       });
   }

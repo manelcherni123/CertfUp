@@ -21,6 +21,11 @@ SECRET_KEY = env(
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
+# ---------------------------------------------------------------------------
+# AI Agent (Gemini)
+# ---------------------------------------------------------------------------
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.0-flash")
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -40,6 +45,7 @@ INSTALLED_APPS = [
     "catalog",
     "journey",
     "exams",
+    "recommendations",
 ]
 
 MIDDLEWARE = [

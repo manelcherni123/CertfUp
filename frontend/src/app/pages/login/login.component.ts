@@ -23,12 +23,17 @@ export class LoginComponent {
 
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly showPassword = signal(false);
 
   constructor(
     private readonly auth: AuthService,
     private readonly router: Router,
     private readonly route: ActivatedRoute
   ) {}
+
+  togglePassword(): void {
+    this.showPassword.update((v) => !v);
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -49,9 +54,13 @@ export class LoginComponent {
           this.router.navigate([returnUrl && returnUrl.startsWith('/') ? returnUrl : target]);
         },
         error: (err: HttpErrorResponse) => {
-          this.error.set(
-            firstErrorMessage(err, 'Identifiants incorrects. Veuillez réessayer.')
-          );
+          if (err.status === 0) {
+            this.error.set('Serveur injoignable. Vérifiez votre connexion.');
+          } else if (err.status === 429) {
+            this.error.set('Trop de tentatives. Réessayez dans une minute.');
+          } else {
+            this.error.set(firstErrorMessage(err, 'Identifiants incorrects. Veuillez réessayer.'));
+          }
         },
       });
   }
