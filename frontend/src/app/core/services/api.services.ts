@@ -16,6 +16,7 @@ import {
   DemandeExamen,
   Disponibilite,
   DisponibilitesPayload,
+  ExtractionProgramme,
   Eligibilite,
   ExamenEtudiant,
   ModuleFormation,
@@ -64,6 +65,10 @@ export class CatalogService {
   }
   setActive(id: number, active: boolean): Observable<CertificationDetail> {
     return this.http.post<CertificationDetail>(`${API}/certifications/${id}/${active ? 'activer' : 'desactiver'}/`, {});
+  }
+  /** Admin : extrait modules + poids depuis le guide officiel dont le lien est renseigné. */
+  extractProgramme(id: number, remplacer = false): Observable<ExtractionProgramme> {
+    return this.http.post<ExtractionProgramme>(`${API}/certifications/${id}/extraire-programme/`, { remplacer });
   }
   // Programme (admin)
   createModule(payload: Partial<ModuleFormation>): Observable<ModuleFormation> {

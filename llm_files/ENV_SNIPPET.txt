@@ -1,5 +1,0 @@
-# ===== IA générative (planning : extraction guide + messages) =====
-OPENAI_API_KEY=
-OPENAI_BASE_URL=https://api.openai.com/v1
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_TIMEOUT=60

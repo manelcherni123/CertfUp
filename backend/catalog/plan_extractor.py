@@ -12,31 +12,28 @@ calculé par le moteur déterministe (ai_engine.planner), jamais par le LLM.
 
 from __future__ import annotations
 
+import html as html_lib
+import ipaddress
 import logging
 import re
+import socket
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from decimal import Decimal
 from urllib.parse import urlparse
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_DOMAINS = {
-    "docs.aws.amazon.com", "aws.amazon.com",
-    "learn.microsoft.com", "docs.microsoft.com",
-    "pythoninstitute.org", "www.pythoninstitute.org",
-    "www.comptia.org", "comptia.org",
-    "www.isc2.org", "isc2.org",
-    "www.cisco.com", "learningnetwork.cisco.com",
-    "www.redhat.com", "www.oracle.com", "education.oracle.com",
-    "www.hashicorp.com", "learn.hashicorp.com",
-    "cloud.google.com", "www.cloudskillsboost.google",
-    "www.salesforce.com", "trailhead.salesforce.com",
-    "www.pmi.org", "www.axelos.com", "www.peoplecert.org",
-    "tek-up.de", "www.tek-up.de",
-}
+# Limites de lecture (protection mémoire) et fréquence des tentatives automatiques.
+MAX_HTML_BYTES = 6_000_000
+MAX_PDF_BYTES = 20_000_000
+MAX_LLM_CHARS = 24_000
+AUTO_RETRY_SECONDS = 6 * 3600
 
 HEURES_PAR_NIVEAU = {
     "debutant": 20, "débutant": 20,
@@ -92,6 +89,7 @@ class ExtractedPlan:
     source_url: str | None = None
     confiance: str = "estimee"
     raw_text_sample: str = ""
+    methode: str = "llm"  # llm | heuristique | competences
 
 
 class PlanExtractionError(Exception):
@@ -102,13 +100,29 @@ class PlanExtractionError(Exception):
 
 
 def is_allowed_url(url: str | None) -> bool:
-    if not url:
-        return False
+    """URL http(s) syntaxiquement valide. L'admin choisit le site officiel : pas de liste blanche."""
     try:
-        host = (urlparse(url).hostname or "").lower().removeprefix("www.")
-        return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
+        parsed = urlparse(url or "")
+        return parsed.scheme in ("http", "https") and bool(parsed.hostname)
     except Exception:
         return False
+
+
+def check_public_url(url: str) -> None:
+    """Refuse localhost / réseaux privés (protection SSRF) — l'URL vient d'un formulaire."""
+    if not is_allowed_url(url):
+        raise PlanExtractionError("URL invalide (http ou https requis).", "url_invalide")
+    parsed = urlparse(url)
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, port, proto=socket.IPPROTO_TCP)
+    except socket.gaierror:
+        raise PlanExtractionError(f"Site introuvable : {parsed.hostname}.", "hote_introuvable")
+    for info in infos:
+        if not ipaddress.ip_address(info[4][0]).is_global:
+            raise PlanExtractionError(
+                "Adresse non publique refusée (réseau interne).", "domaine_interdit"
+            )
 
 
 def _clean_title(titre: str) -> str:
@@ -228,13 +242,28 @@ def plan_from_competences(certification) -> ExtractedPlan:
     return ExtractedPlan(version=None, modules=modules, confiance="estimee")
 
 
+_FOCUS_RE = re.compile(
+    r"skills measured|exam domains?|content outline|exam objectives|domain 1|"
+    r"compétences évaluées|domaines de l'examen",
+    re.I,
+)
+
+
+def _focus(text: str) -> str:
+    """Garde l'essentiel du guide (à partir de « Skills measured » / « Domain 1 »…)."""
+    if len(text) <= MAX_LLM_CHARS:
+        return text
+    m = _FOCUS_RE.search(text)
+    start = max(0, m.start() - 300) if m else 0
+    return text[start:start + MAX_LLM_CHARS]
+
+
 def call_llm_extract(text: str) -> dict:
     from ai_engine.llm import LLMError, LLMNotConfigured, chat_json
-    clipped = text[:14000] if len(text) > 14000 else text
     try:
         return chat_json(
             SYSTEM_EXTRACT,
-            PROMPT_EXTRACTION + "\n\n--- TEXTE DU GUIDE ---\n\n" + clipped,
+            PROMPT_EXTRACTION + "\n\n--- TEXTE DU GUIDE ---\n\n" + _focus(text),
             temperature=0.05, max_tokens=4000,
         )
     except LLMNotConfigured:
@@ -245,38 +274,172 @@ def call_llm_extract(text: str) -> dict:
         raise PlanExtractionError(str(exc), "llm_error") from exc
 
 
+# --- Extraction sans IA : titres de domaine suivis d'un pourcentage ---------
+
+_PCT = r"(?P<a>\d{1,3}(?:[.,]\d+)?)\s*(?:[–—-]|à|to)?\s*(?P<b>\d{1,3}(?:[.,]\d+)?)?\s*%"
+_HEAD_PATTERNS = [
+    # Microsoft : « Describe cloud concepts (25–30%) »
+    re.compile(rf"^(?P<t>[^()]{{4,160}}?)\s*[(\[]\s*{_PCT}\s*(?:of\s+(?:the\s+)?(?:exam|scored\s+content))?\s*[)\]]\s*:?$", re.I),
+    # AWS : « Domain 1: Cloud Concepts 24% of scored content »
+    re.compile(rf"^Domain\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}(?:\s*of\s+scored\s+content)?$", re.I),
+    # Tableaux : « 1.0 Network Fundamentals 20% »
+    re.compile(rf"^(?:\d+(?:\.\d+)*\s*[.)]?\s+)?(?P<t>[A-Za-zÀ-ÿ][^%]{{4,160}}?)\s*[:\-–—]?\s+{_PCT}$", re.I),
+]
+_NOT_A_DOMAIN = re.compile(
+    r"passing|pass mark|score|réussite|discount|réduction|reduction|complete|achèvement", re.I
+)
+_TASK_RE = re.compile(r"^(?:task statement|objective|skill|objectif)\s*\d+(?:\.\d+)*\s*[:.\-–—]?\s*(.+)$", re.I)
+_VERSION_RE = re.compile(
+    r"(?:updated|last updated|mis à jour(?: le)?)\s*:?\s*"
+    r"([A-Za-zéû]+\.? \d{1,2},? \d{4}|[A-Za-zéû]+\.? \d{4}|\d{1,2}/\d{1,2}/\d{4})", re.I)
+
+
+def _parse_weight(m) -> float | None:
+    try:
+        a = float(m.group("a").replace(",", "."))
+        b = m.group("b")
+        w = (a + float(b.replace(",", "."))) / 2 if b else a
+    except (TypeError, ValueError):
+        return None
+    return w if 0 < w <= 100 else None
+
+
+def extract_heuristic(text: str) -> ExtractedPlan:
+    """Lit les domaines et leur poids directement dans le texte du guide, sans IA."""
+    lines = [ln.strip() for ln in text.splitlines()]
+    heads, seen = [], set()
+    for i, ln in enumerate(lines):
+        if not ln or len(ln) > 200 or ln.startswith(("- ", "• ", "* ")):
+            continue
+        for pat in _HEAD_PATTERNS:
+            m = pat.match(ln)
+            if not m:
+                continue
+            titre = _clean_title(m.group("t").strip(" :-–—\u00a0"))
+            weight = _parse_weight(m)
+            key = titre.lower()
+            if weight and len(titre) >= 4 and not _NOT_A_DOMAIN.search(titre) and key not in seen:
+                seen.add(key)
+                heads.append((i, titre, weight))
+            break
+    if len(heads) < 2:
+        raise PlanExtractionError(
+            "Aucun domaine avec pourcentage détecté dans la page.", "heuristique_vide")
+    if len(heads) > 12:
+        raise PlanExtractionError(f"Trop de domaines détectés ({len(heads)}).", "nb_modules_invalide")
+    total = sum(w for _, _, w in heads)
+    if not 85 <= total <= 115:
+        raise PlanExtractionError(
+            f"Somme des poids détectés = {total:.1f} (attendu ≈ 100).", "somme_poids")
+
+    modules = []
+    for n, (idx, titre, weight) in enumerate(heads):
+        end = heads[n + 1][0] if n + 1 < len(heads) else min(len(lines), idx + 80)
+        chapters, seen_c = [], set()
+        for ln in lines[idx + 1:end]:
+            task = _TASK_RE.match(ln)
+            if ln.startswith(("- ", "• ", "* ")) or task:
+                c = (task.group(1) if task else ln[2:]).strip(" ;.,")
+                if 4 <= len(c) <= 200 and c.lower() not in seen_c and len(chapters) < 12:
+                    seen_c.add(c.lower())
+                    chapters.append(ExtractedChapter(titre=_clean_title(c)))
+        modules.append(ExtractedModule(
+            titre=titre[:200], poids=round(weight * 100 / total, 2),
+            chapitres=chapters or [ExtractedChapter(titre=titre[:200])],
+        ))
+    vm = _VERSION_RE.search(text)
+    return ExtractedPlan(
+        version=vm.group(1).strip() if vm else None, modules=modules,
+        confiance="officielle", methode="heuristique", raw_text_sample=text[:500],
+    )
+
+
 def extract_from_text(text: str, source_url: str | None = None) -> ExtractedPlan:
+    """IA si disponible, sinon (ou si l'IA échoue / invente) lecture directe de la page."""
     if not text or len(text.strip()) < 80:
         raise PlanExtractionError("Texte du guide trop court.", "texte_insuffisant")
-    data = call_llm_extract(text)
-    plan = validate_plan(data, source_text=text)
+    try:
+        plan = validate_plan(call_llm_extract(text), source_text=text)
+        plan.methode = "llm"
+    except PlanExtractionError as llm_exc:
+        try:
+            plan = extract_heuristic(text)
+        except PlanExtractionError as heur_exc:
+            raise PlanExtractionError(
+                f"{llm_exc.message} Lecture directe de la page : {heur_exc.message}",
+                llm_exc.code,
+            ) from heur_exc
     plan.source_url = source_url
     return plan
 
 
-def fetch_guide_text(url: str) -> str:
-    import urllib.request
-    if not is_allowed_url(url):
-        raise PlanExtractionError(f"Domaine non autorisé : {url}", "domaine_interdit")
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "CertfUp-PlanExtractor/1.0 (academic)"},
-    )
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        raw = resp.read()
-        ctype = resp.headers.get("Content-Type", "")
-    if "pdf" in ctype.lower() or url.lower().endswith(".pdf"):
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public_url(newurl)  # une redirection ne doit pas mener vers le réseau interne
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def html_to_text(raw_html: str) -> str:
+    """HTML -> texte structuré : une ligne par titre / élément de liste / ligne de tableau."""
+    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|form)\b.*?</\1>", " ", raw_html)
+    main = re.search(r"(?is)<main\b.*?</main>", t) or re.search(r"(?is)<article\b.*?</article>", t)
+    if main and len(main.group(0)) > 2000:
+        t = main.group(0)
+    t = re.sub(r"(?i)<li\b[^>]*>", "\n- ", t)
+    t = re.sub(r"(?i)</?(p|div|br|h[1-6]|tr|table|ul|ol|section|dt|dd)\b[^>]*>", "\n", t)
+    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = html_lib.unescape(t).replace("\u00a0", " ")
+    lines = (re.sub(r"[ \t]+", " ", ln).strip() for ln in t.splitlines())
+    return "\n".join(ln for ln in lines if ln)
+
+
+def _pdf_to_text(raw: bytes) -> str:
+    try:
+        from io import BytesIO
+        from pypdf import PdfReader
+    except ImportError:
         raise PlanExtractionError(
-            "PDF non supporté ici (utilisez une page HTML du guide).", "pdf_non_supporte"
+            "Lecture des PDF indisponible : installez pypdf (pip install pypdf).",
+            "pdf_support_manquant",
         )
     try:
-        text = raw.decode("utf-8", errors="replace")
-    except Exception:
-        text = raw.decode("latin-1", errors="replace")
-    text = re.sub(r"(?is)<script.*?>.*?</script>", " ", text)
-    text = re.sub(r"(?is)<style.*?>.*?</style>", " ", text)
-    text = re.sub(r"(?s)<[^>]+>", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+        reader = PdfReader(BytesIO(raw))
+        pages = [(page.extract_text() or "") for page in reader.pages[:60]]
+    except Exception as exc:
+        raise PlanExtractionError(f"PDF illisible : {exc}", "pdf_illisible")
+    return "\n".join(ln.strip() for ln in "\n".join(pages).splitlines() if ln.strip())
+
+
+def fetch_guide_text(url: str) -> str:
+    check_public_url(url)
+    opener = urllib.request.build_opener(_SafeRedirect)
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; CertiUp-PlanExtractor/1.0)",
+        "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.5",
+        "Accept-Language": "en,fr;q=0.8",
+    })
+    try:
+        with opener.open(req, timeout=25) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            is_pdf = "pdf" in ctype or urlparse(url).path.lower().endswith(".pdf")
+            limit = MAX_PDF_BYTES if is_pdf else MAX_HTML_BYTES
+            raw = resp.read(limit + 1)
+            charset = resp.headers.get_content_charset()
+    except PlanExtractionError:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise PlanExtractionError(f"Le site a répondu HTTP {exc.code}.", "http_error")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise PlanExtractionError(f"Site inaccessible : {exc}", "reseau")
+    if len(raw) > limit:
+        raise PlanExtractionError("Page trop volumineuse.", "page_trop_grande")
+    if is_pdf or raw[:5] == b"%PDF-":
+        return _pdf_to_text(raw)
+    try:
+        html_text = raw.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        html_text = raw.decode("utf-8", errors="replace")
+    return html_to_text(html_text)
 
 
 def default_heures_preparation(certification) -> int:
@@ -397,50 +560,108 @@ def apply_plan_to_certification(certification, plan: ExtractedPlan) -> dict:
     }
 
 
-def ensure_plan_for_certification(certification, force: bool = False) -> dict:
-    """Construit / rafraîchit modules+chapitres. Ne bloque jamais l'étudiant."""
+_PLACEHOLDER_RE = re.compile(r"contenu de la certification|^préparation\s*[—-]", re.I)
+
+
+def candidate_urls(certification) -> list:
+    """Lien du guide fourni par l'admin d'abord, puis les autres liens de la fiche."""
+    urls = []
+    for url in (
+        getattr(certification, "guide_officiel_url", None),
+        certification.source_url,
+        certification.provider_url,
+    ):
+        if url and is_allowed_url(url) and url not in urls:
+            urls.append(url)
+    return urls
+
+
+def extract_official_plan(certification, urls=None):
+    """Essaie chaque lien ; retourne (plan | None, liste d'erreurs lisibles)."""
+    errors = []
+    for url in urls or candidate_urls(certification):
+        try:
+            return extract_from_text(fetch_guide_text(url), source_url=url), errors
+        except PlanExtractionError as exc:
+            errors.append(f"{url} → {exc.message}")
+            logger.info("Extraction %s (%s) : %s", certification.code, exc.code, exc.message)
+        except Exception as exc:
+            errors.append(f"{url} → {exc}")
+            logger.exception("fetch/extract %s", certification.code)
+    return None, errors
+
+
+def _is_extracted(module) -> bool:
+    """Module créé par l'extracteur (par opposition à saisi par l'admin / importé)."""
+    return module.source == "extraction" or module.date_recuperation is not None
+
+
+def _has_placeholder(modules) -> bool:
+    for m in modules:
+        if _PLACEHOLDER_RE.search(m.titre or ""):
+            return True
+        if any(_PLACEHOLDER_RE.search(c.titre or "") for c in m.chapitres.all()):
+            return True
+    return False
+
+
+def ensure_plan_for_certification(certification, force: bool = False,
+                                  allow_fallback: bool = True,
+                                  remplacer: bool = False) -> dict:
+    """Construit / rafraîchit modules + chapitres depuis le guide officiel.
+
+    - Un programme saisi par l'admin (ou importé) n'est jamais écrasé, sauf `remplacer=True`.
+    - `allow_fallback=False` : en cas d'échec, rien n'est modifié (action explicite de l'admin).
+    """
     from .models import ModuleFormation
 
-    existing = ModuleFormation.objects.filter(
-        certification=certification, source__in=("officiel", "extraction"),
-    ).count()
-    if existing >= 2 and not force:
-        # S'assurer que les durées sont renseignées
-        missing_dur = ModuleFormation.objects.filter(
-            certification=certification, duree_estimee_minutes__isnull=True,
-        ).exists()
-        if missing_dur:
-            _assign_chapter_durations(
-                certification,
-                ModuleFormation.objects.filter(certification=certification).order_by("ordre"),
-            )
-        return {"status": "deja_present", "nb_modules": existing, "confiance": "existante"}
+    modules = list(certification.modules.prefetch_related("chapitres"))
+    curated = [m for m in modules if not _is_extracted(m)]
+    official = any(m.niveau_confiance == "officielle" for m in modules)
 
-    url = (
-        getattr(certification, "guide_officiel_url", None)
-        or certification.source_url
-        or certification.provider_url
-    )
-    plan = None
-    errors = []
-    if url and is_allowed_url(url):
-        try:
-            text = fetch_guide_text(url)
-            plan = extract_from_text(text, source_url=url)
-        except PlanExtractionError as exc:
-            errors.append(f"{exc.code}: {exc.message}")
-            logger.info("Extraction %s : %s", certification.code, exc.message)
-        except Exception as exc:
-            errors.append(str(exc))
-            logger.exception("fetch/extract %s", certification.code)
+    if modules and not force and (curated or official):
+        if any(m.duree_estimee_minutes is None for m in modules):
+            _assign_chapter_durations(certification, certification.modules.order_by("ordre", "id"))
+        return {"status": "deja_present", "nb_modules": len(modules),
+                "confiance": "existante", "errors": []}
+    if curated and not remplacer:
+        return {"status": "programme_existant", "nb_modules": len(modules),
+                "confiance": "existante", "errors": []}
 
+    plan, errors = extract_official_plan(certification)
     if plan is None:
+        if not allow_fallback:
+            return {"status": "echec", "nb_modules": len(modules), "confiance": None,
+                    "errors": errors or ["Aucun lien de guide officiel renseigné."]}
         plan = plan_from_competences(certification)
+        plan.methode = "competences"
         errors.append("fallback_competences")
 
+    if remplacer:
+        ModuleFormation.objects.filter(certification=certification).delete()
     report = apply_plan_to_certification(certification, plan)
-    report["status"] = "ok"
-    report["errors"] = errors
-    report["source_url"] = plan.source_url
-    report["confiance"] = plan.confiance
+    report.update(status="ok", errors=errors, source_url=plan.source_url,
+                  confiance=plan.confiance, methode=plan.methode)
     return report
+
+
+def auto_ensure_plan(certification):
+    """Appelé à la génération du planning : remplace les plans génériques par le guide officiel.
+
+    Tentative au plus toutes les 6 h par certification ; ne touche jamais au programme admin.
+    """
+    modules = list(certification.modules.prefetch_related("chapitres"))
+    if any(not _is_extracted(m) for m in modules):
+        return None
+    if any(m.niveau_confiance == "officielle" for m in modules):
+        return None
+    placeholder = _has_placeholder(modules)
+    if modules and not placeholder and not candidate_urls(certification):
+        return None
+    key = f"plan_auto:{certification.pk}"
+    if cache.get(key):
+        return None
+    cache.set(key, 1, AUTO_RETRY_SECONDS)
+    return ensure_plan_for_certification(
+        certification, force=True, allow_fallback=(not modules) or placeholder,
+    )

@@ -118,7 +118,7 @@ class ModuleSerializer(serializers.ModelSerializer):
         fields = [
             "id", "certification", "titre", "description", "objectifs",
             "duree_estimee_minutes", "duree_totale_minutes", "poids_examen", "poids_pourcent", "ordre",
-            "source", "source_url", "guide_officiel_url", "niveau_confiance", "version_guide", "chapitres", "ressources",
+            "source", "source_url", "niveau_confiance", "version_guide", "chapitres", "ressources",
         ]
         read_only_fields = ["source"]
         extra_kwargs = {"ordre": {"required": False}}
@@ -280,6 +280,7 @@ class CertificationDetailSerializer(CertificationListSerializer):
             "modalites_examen",
             "prix_etudiant",
             "source_url",
+            "guide_officiel_url",
             "provider_url",
             "source_catalogue",
             "sources_complementaires",
@@ -357,6 +358,7 @@ WRITE_FIELDS = [
     "incluse_bourse",
     "image",
     "source_url",
+    "guide_officiel_url",
     "provider_url",
     "statut_editeur",
     "est_active",
@@ -401,6 +403,14 @@ class CertificationWriteSerializer(serializers.ModelSerializer):
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise serializers.ValidationError("Une certification avec ce code existe déjà.")
+        return value
+
+    def validate_guide_officiel_url(self, value):
+        value = (value or "").strip()
+        if not value:
+            return None
+        if not value.lower().startswith(("http://", "https://")):
+            raise serializers.ValidationError("Le lien doit commencer par http:// ou https://.")
         return value
 
     def validate_devise(self, value):

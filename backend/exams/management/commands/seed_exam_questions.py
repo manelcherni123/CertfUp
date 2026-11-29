@@ -316,7 +316,7 @@ QUESTION_BANKS = {
             ],
         },
     ],
-    "AWS-CP": [
+    "AWS-CCP": [
         {
             "texte": "Quel modèle de responsabilité AWS couvre les briques physiques des datacenters ?",
             "theme": "Responsabilité partagée",
@@ -920,10 +920,11 @@ class Command(BaseCommand):
         certification = Certification.objects.filter(code=code).first()
         if certification is None:
             return None, f"certification « {code} » introuvable"
-        try:
-            return certification.mock_exam, None
-        except MockExam.DoesNotExist:
+        # Plusieurs examens blancs peuvent exister par certification : on enrichit le premier.
+        exam = certification.mock_exams.order_by("id").first()
+        if exam is None:
             return None, f"aucun examen blanc pour « {code} »"
+        return exam, None
 
     @transaction.atomic
     def handle(self, *args, **options):

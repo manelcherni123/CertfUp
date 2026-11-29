@@ -137,6 +137,7 @@ export interface CertificationDetail extends CertificationSummary {
   modalites_examen: string | null;
   prix_etudiant: string | null;
   source_url: string | null;
+  guide_officiel_url: string | null;
   provider_url: string | null;
   source_catalogue: string | null;
   sources_complementaires: string[];
@@ -453,4 +454,14 @@ export interface AdminExamPayload {
   note_reussite: number;
   est_publie: boolean;
   questions: AdminQuestion[];
+}
+
+/** Réponse de POST /certifications/:id/extraire-programme/ */
+export interface ExtractionProgramme {
+  status: string;
+  confiance: 'officielle' | 'estimee';
+  methode: 'llm' | 'heuristique' | 'competences';
+  nb_modules: number;
+  source_url: string | null;
+  errors: string[];
 }

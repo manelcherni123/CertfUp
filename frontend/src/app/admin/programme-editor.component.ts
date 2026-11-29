@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -31,12 +32,25 @@ import { ProgrammeItemData, ProgrammeItemDialogComponent } from './programme-ite
           <div class="grow"><h1>Programme de formation</h1><p class="muted">{{ c.nom }}, {{ c.fournisseur }}</p></div>
           <div class="row">
             <a mat-stroked-button [routerLink]="['/certifications', c.id]">Voir la fiche</a>
+            <button mat-stroked-button type="button" (click)="extract(false)" [disabled]="extracting()"
+              matTooltip="Lit les domaines et leurs poids dans le guide officiel dont le lien est renseigné dans la fiche">
+              <span class="material-symbols-rounded">auto_awesome</span>{{ extracting() ? 'Extraction…' : 'Extraire depuis le guide officiel' }}</button>
             <button mat-flat-button type="button" (click)="addModule()"><span class="material-symbols-rounded">add</span>Ajouter un module</button>
           </div>
         </header>
         <div class="callout info hint"><span class="material-symbols-rounded">info</span>
           Les modules marqués « officiel » proviennent de l'import TEK-UP/éditeur. Renseignez les durées uniquement si elles sont connues : sans durée, le planificateur utilise la pondération officielle et un volume total.</div>
 
+        @if (!c.guide_officiel_url) {
+          <div class="callout warning hint"><span class="material-symbols-rounded">link_off</span>
+            Aucun lien de guide officiel : renseignez-le dans « Modifier » (onglet liens) pour extraire automatiquement les modules.</div>
+        }
+        @if (extractErrors().length) {
+          <div class="callout error hint"><span class="material-symbols-rounded">error</span>
+            <div><strong>Extraction impossible, le programme n'a pas été modifié.</strong>
+              @for (e of extractErrors(); track e) { <div>{{ e }}</div> }
+              <div class="muted">Vérifiez le lien (page HTML ou PDF de l'éditeur) ou saisissez les modules à la main.</div></div></div>
+        }
         @if (!c.programme.length) {
           <app-empty-state illustration="catalog" title="Aucun module" text="Organisez le programme en modules puis en chapitres.">
             <button mat-flat-button type="button" (click)="addModule()">Ajouter le premier module</button></app-empty-state>
@@ -47,7 +61,7 @@ import { ProgrammeItemData, ProgrammeItemDialogComponent } from './programme-ite
               <mat-expansion-panel-header>
                 <mat-panel-title><span class="num">{{ m.ordre }}</span>{{ m.titre }}</mat-panel-title>
                 <mat-panel-description>
-                  <span class="badge" [class.success]="m.source === 'officiel'" [class.violet]="m.source !== 'officiel'">{{ m.source === 'officiel' ? 'Officiel' : 'Administration' }}</span>
+                  <span class="badge" [class.success]="m.source === 'officiel'" [class.violet]="m.source !== 'officiel'">{{ m.source === 'officiel' ? 'Officiel' : m.source === 'extraction' ? 'Estimé' : 'Administration' }}</span>
                   @if (m.poids_examen) { <span class="badge teal">{{ m.poids_examen }}</span> }
                 </mat-panel-description>
               </mat-expansion-panel-header>
@@ -120,6 +134,8 @@ export class ProgrammeEditorComponent {
   readonly cert = signal<CertificationDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly extracting = signal(false);
+  readonly extractErrors = signal<string[]>([]);
 
   ngOnInit(): void { this.load(); }
 
@@ -142,6 +158,35 @@ export class ProgrammeEditorComponent {
   }
   editResource(r: Ressource, m: ModuleFormation | null): void {
     this.open({ kind: 'ressource', certification: this.cert()!.id, module: m, item: r, modules: this.cert()!.programme });
+  }
+
+  /** Extrait les modules depuis le guide officiel ; demande confirmation avant d'écraser un programme existant. */
+  extract(remplacer: boolean): void {
+    this.extracting.set(true);
+    this.extractErrors.set([]);
+    this.catalog.extractProgramme(this.cert()!.id, remplacer).subscribe({
+      next: (r) => {
+        this.extracting.set(false);
+        const how = r.methode === 'llm' ? 'par IA' : 'par lecture directe de la page';
+        this.toast.success(`${r.nb_modules} modules extraits du guide officiel (${how}).`);
+        this.load();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.extracting.set(false);
+        if (e.status === 409) {
+          this.dialog.confirm({
+            title: 'Remplacer le programme existant ?',
+            message: `Ce programme contient déjà ${e.error?.nb_modules ?? ''} module(s) saisis ou importés.`,
+            details: ['Ils seront remplacés par les modules du guide officiel.', 'Les tâches déjà planifiées des étudiants restent dans leur historique.'],
+            icon: 'auto_awesome', tone: 'warning', confirmLabel: 'Remplacer',
+          }).subscribe((ok) => { if (ok) this.extract(true); });
+        } else if (e.status === 422) {
+          this.extractErrors.set(e.error?.errors ?? [apiError(e)]);
+        } else {
+          this.toast.error(apiError(e));
+        }
+      },
+    });
   }
 
   remove(kind: 'module' | 'chapitre' | 'ressource', id: number, titre: string): void {

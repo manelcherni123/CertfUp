@@ -11,6 +11,8 @@ class Command(BaseCommand):
         parser.add_argument("--code", type=str)
         parser.add_argument("--force", action="store_true")
         parser.add_argument("--only-missing", action="store_true")
+        parser.add_argument("--remplacer", action="store_true",
+                            help="Remplace aussi un programme saisi par l'admin / importé.")
 
     def handle(self, *args, **options):
         qs = Certification.objects.filter(est_active=True).order_by("code")
@@ -19,12 +21,13 @@ class Command(BaseCommand):
         ok = fail = skip = 0
         for cert in qs.iterator():
             if options["only_missing"] and cert.modules.filter(
-                source__in=("officiel", "extraction")
-            ).count() >= 2:
+                niveau_confiance="officielle"
+            ).exists():
                 skip += 1
                 continue
             try:
-                report = ensure_plan_for_certification(cert, force=options["force"])
+                report = ensure_plan_for_certification(
+                    cert, force=options["force"], remplacer=options["remplacer"])
                 self.stdout.write(self.style.SUCCESS(
                     f"{cert.code}: {report.get('status')} confiance={report.get('confiance')} "
                     f"modules={report.get('nb_modules')} errors={report.get('errors')}"

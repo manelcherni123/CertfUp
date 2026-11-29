@@ -43,7 +43,8 @@ class CertificationViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def get_permissions(self):
-        if self.action in ("create", "update", "partial_update", "activer", "desactiver"):
+        if self.action in ("create", "update", "partial_update", "activer", "desactiver",
+                           "extraire_programme"):
             return [IsAuthenticated(), IsAdminRole()]
         return [IsAuthenticated()]
 
@@ -120,6 +121,32 @@ class CertificationViewSet(viewsets.ModelViewSet):
         certification = self.get_object()
         modules = certification.modules.prefetch_related("chapitres__ressources", "ressources")
         return Response(ModuleSerializer(modules, many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="extraire-programme")
+    def extraire_programme(self, request, pk=None):
+        """Admin : extrait modules + poids depuis le guide officiel dont il a fourni le lien."""
+        from .plan_extractor import candidate_urls, ensure_plan_for_certification
+
+        certification = self.get_object()
+        if not candidate_urls(certification):
+            return Response(
+                {"detail": "Renseignez d'abord le lien du guide officiel dans la fiche.",
+                 "code": "lien_absent"}, status=status.HTTP_400_BAD_REQUEST)
+        remplacer = bool(request.data.get("remplacer"))
+        report = ensure_plan_for_certification(
+            certification, force=True, allow_fallback=False, remplacer=remplacer)
+        if report["status"] == "programme_existant":
+            return Response(
+                {"detail": "Un programme saisi ou importé existe déjà. Confirmez son remplacement.",
+                 "code": "programme_existant", "nb_modules": report["nb_modules"]},
+                status=status.HTTP_409_CONFLICT)
+        if report["status"] == "echec":
+            return Response(
+                {"detail": "Extraction impossible depuis ce lien. Aucun changement n'a été fait.",
+                 "code": "extraction_impossible", "errors": report["errors"]},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        modules = certification.modules.prefetch_related("chapitres__ressources", "ressources")
+        return Response({**report, "programme": ModuleSerializer(modules, many=True).data})
 
     @action(detail=False, methods=["get"], url_path="options",
             permission_classes=[IsAuthenticated])

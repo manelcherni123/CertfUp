@@ -278,11 +278,8 @@ class TacheView(APIView):
         serializer.is_valid(raise_exception=True)
         changer_statut_tache(task, serializer.validated_data["statut"])
         parcours = task.seance.planning.parcours_certification
-        # Point 5 : après cochage d'une tâche, replanifier le reste
-        if serializer.validated_data["statut"] == "terminee":
-            try:
-                replanifier(parcours, motif="progression")
-            except PlanningError:
-                pass
+        # Pas de replanification à chaque coche : elle archiverait le planning actif
+        # (les identifiants de tâches changeraient, l'annulation échouerait). Le retard
+        # est géré à l'ouverture par maybe_replan_on_open().
         return Response({"tache": TacheSerializer(task).data,
                          "progression": progression_parcours(parcours)})

@@ -1,0 +1,1107 @@
+diff --git a/README.md b/README.md
+index 1f6ac82..b0e4e8a 100644
+--- a/README.md
++++ b/README.md
+@@ -319,17 +319,34 @@ Le rapport annonce **46 points** pour le Sprint 2 ; la somme des estimations ind
+ * SQLite convient au développement, pas à un usage concurrent en production ; remplacer `DJANGO_SECRET_KEY`, passer `DJANGO_DEBUG=False`, restreindre `ALLOWED_HOSTS`/CORS.
+ * Pas de tests unitaires Angular (la couverture UI est assurée par le test E2E Playwright).
+ 
+-## IA générative (optionnelle)
++## Modules du planning : extraction depuis le guide officiel
+ 
+-Le planning peut s'appuyer sur un LLM (extraction du plan depuis le guide officiel, message d'accompagnement).
+-Renseignez `OPENAI_API_KEY` (et éventuellement `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_TIMEOUT`) dans le
+-fichier `.env` **à la racine du dépôt** (voir `.env.example`). Sans clé, tout fonctionne : le plan est alors
+-construit à partir des compétences de la certification et signalé comme « estimé ».
++Les modules (et leurs poids) du planning viennent du **guide d'examen officiel dont l'administrateur fournit le lien**.
++
++1. Admin → *Certifications* → **Modifier** → champ **« Guide d'examen officiel (lien) »** (page HTML ou PDF de l'éditeur ;
++   n'importe quel site public, les adresses internes sont refusées).
++2. Admin → *Certifications* → **Programme** → bouton **« Extraire depuis le guide officiel »**.
++   Les modules sont créés avec leur poids et leurs chapitres, marqués « Officiel ». En cas d'échec, rien n'est modifié et
++   la raison est affichée. Un programme saisi à la main n'est remplacé qu'après confirmation.
++3. À la génération d'un planning, si la certification n'a qu'un plan générique/estimé, l'extraction est tentée
++   automatiquement (au plus toutes les 6 h par certification).
++
++Deux méthodes, la seconde sans clé API :
++
++* **IA** (si `OPENAI_API_KEY` est définie) : extraction structurée, contrôlée par le code (titres retrouvés dans la page,
++  somme des poids ≈ 100 %).
++* **Lecture directe de la page** : repère les titres de domaine suivis d'un pourcentage
++  (« Describe cloud concepts (25–30%) », « Domain 1: … 24% », tableaux « 1.0 … 20% »).
++
++Variables optionnelles dans le `.env` **à la racine du dépôt** (voir `.env.example`) :
++`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_TIMEOUT`. La lecture des PDF utilise `pypdf`
++(`pip install -r backend/requirements.txt`).
+ 
+ ```bash
+ cd backend
+-python manage.py refresh_exam_plans --only-missing   # extraction des plans (nécessite l'accès réseau)
+-python manage.py seed_exam_questions                 # complète les examens blancs de démonstration
++python manage.py refresh_exam_plans --code AZ-900 --force            # même extraction, en ligne de commande
++python manage.py refresh_exam_plans --code AZ-900 --force --remplacer  # remplace aussi un programme saisi à la main
++python manage.py seed_exam_questions                                  # complète les examens blancs de démonstration
+ ```
+ 
+ > Si vous aviez déjà appliqué les anciens correctifs `certfup_*.patch`, supprimez votre base locale
+diff --git a/backend/ai_engine/planner.py b/backend/ai_engine/planner.py
+index 417bbd7..f374342 100644
+--- a/backend/ai_engine/planner.py
++++ b/backend/ai_engine/planner.py
+@@ -127,8 +127,14 @@ def parse_weight(text):
+     return sum(numbers[:2]) / len(numbers[:2])
+ 
+ 
++def _bare_title(title):
++    """Retire un préfixe « Étudier / Réviser » déjà présent dans d'anciennes données."""
++    clean = re.sub(r"^(étudier|etudier|réviser|reviser)\s*[:\-–—]?\s*", "", title or "", flags=re.I)
++    return clean.strip() or (title or "")
++
++
+ def _study_title(title):
+-    return f"Étudier : {title}"
++    return f"Étudier : {_bare_title(title)}"
+ 
+ 
+ def _round(minutes):
+@@ -231,7 +237,7 @@ def _module_units(module, study, revision_ratio, scale=1.0, revision_minutes=Non
+     if revision_ratio > 0:
+         units.append(WorkUnit(
+             cle=f"revision:{module.id}", type_tache="revision",
+-            titre=f"Réviser le module : {module.titre}",
++            titre=f"Réviser le module : {_bare_title(module.titre)}",
+             description="Relire les notes du module et refaire les points difficiles.",
+             minutes=_round(revision_minutes), module_id=module.id, module_titre=module.titre,
+         ))
+diff --git a/backend/catalog/management/commands/refresh_exam_plans.py b/backend/catalog/management/commands/refresh_exam_plans.py
+index 30f1498..3196168 100644
+--- a/backend/catalog/management/commands/refresh_exam_plans.py
++++ b/backend/catalog/management/commands/refresh_exam_plans.py
+@@ -11,6 +11,8 @@ class Command(BaseCommand):
+         parser.add_argument("--code", type=str)
+         parser.add_argument("--force", action="store_true")
+         parser.add_argument("--only-missing", action="store_true")
++        parser.add_argument("--remplacer", action="store_true",
++                            help="Remplace aussi un programme saisi par l'admin / importé.")
+ 
+     def handle(self, *args, **options):
+         qs = Certification.objects.filter(est_active=True).order_by("code")
+@@ -19,12 +21,13 @@ class Command(BaseCommand):
+         ok = fail = skip = 0
+         for cert in qs.iterator():
+             if options["only_missing"] and cert.modules.filter(
+-                source__in=("officiel", "extraction")
+-            ).count() >= 2:
++                niveau_confiance="officielle"
++            ).exists():
+                 skip += 1
+                 continue
+             try:
+-                report = ensure_plan_for_certification(cert, force=options["force"])
++                report = ensure_plan_for_certification(
++                    cert, force=options["force"], remplacer=options["remplacer"])
+                 self.stdout.write(self.style.SUCCESS(
+                     f"{cert.code}: {report.get('status')} confiance={report.get('confiance')} "
+                     f"modules={report.get('nb_modules')} errors={report.get('errors')}"
+diff --git a/backend/catalog/plan_extractor.py b/backend/catalog/plan_extractor.py
+index d7a1eb9..636fd1d 100644
+--- a/backend/catalog/plan_extractor.py
++++ b/backend/catalog/plan_extractor.py
+@@ -12,31 +12,28 @@ calculé par le moteur déterministe (ai_engine.planner), jamais par le LLM.
+ 
+ from __future__ import annotations
+ 
++import html as html_lib
++import ipaddress
+ import logging
+ import re
++import socket
++import urllib.error
++import urllib.request
+ from dataclasses import dataclass, field
+ from decimal import Decimal
+ from urllib.parse import urlparse
+ 
++from django.core.cache import cache
+ from django.db import transaction
+ from django.utils import timezone
+ 
+ logger = logging.getLogger(__name__)
+ 
+-ALLOWED_DOMAINS = {
+-    "docs.aws.amazon.com", "aws.amazon.com",
+-    "learn.microsoft.com", "docs.microsoft.com",
+-    "pythoninstitute.org", "www.pythoninstitute.org",
+-    "www.comptia.org", "comptia.org",
+-    "www.isc2.org", "isc2.org",
+-    "www.cisco.com", "learningnetwork.cisco.com",
+-    "www.redhat.com", "www.oracle.com", "education.oracle.com",
+-    "www.hashicorp.com", "learn.hashicorp.com",
+-    "cloud.google.com", "www.cloudskillsboost.google",
+-    "www.salesforce.com", "trailhead.salesforce.com",
+-    "www.pmi.org", "www.axelos.com", "www.peoplecert.org",
+-    "tek-up.de", "www.tek-up.de",
+-}
++# Limites de lecture (protection mémoire) et fréquence des tentatives automatiques.
++MAX_HTML_BYTES = 6_000_000
++MAX_PDF_BYTES = 20_000_000
++MAX_LLM_CHARS = 24_000
++AUTO_RETRY_SECONDS = 6 * 3600
+ 
+ HEURES_PAR_NIVEAU = {
+     "debutant": 20, "débutant": 20,
+@@ -92,6 +89,7 @@ class ExtractedPlan:
+     source_url: str | None = None
+     confiance: str = "estimee"
+     raw_text_sample: str = ""
++    methode: str = "llm"  # llm | heuristique | competences
+ 
+ 
+ class PlanExtractionError(Exception):
+@@ -102,15 +100,31 @@ class PlanExtractionError(Exception):
+ 
+ 
+ def is_allowed_url(url: str | None) -> bool:
+-    if not url:
+-        return False
++    """URL http(s) syntaxiquement valide. L'admin choisit le site officiel : pas de liste blanche."""
+     try:
+-        host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+-        return any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS)
++        parsed = urlparse(url or "")
++        return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+     except Exception:
+         return False
+ 
+ 
++def check_public_url(url: str) -> None:
++    """Refuse localhost / réseaux privés (protection SSRF) — l'URL vient d'un formulaire."""
++    if not is_allowed_url(url):
++        raise PlanExtractionError("URL invalide (http ou https requis).", "url_invalide")
++    parsed = urlparse(url)
++    port = parsed.port or (443 if parsed.scheme == "https" else 80)
++    try:
++        infos = socket.getaddrinfo(parsed.hostname, port, proto=socket.IPPROTO_TCP)
++    except socket.gaierror:
++        raise PlanExtractionError(f"Site introuvable : {parsed.hostname}.", "hote_introuvable")
++    for info in infos:
++        if not ipaddress.ip_address(info[4][0]).is_global:
++            raise PlanExtractionError(
++                "Adresse non publique refusée (réseau interne).", "domaine_interdit"
++            )
++
++
+ def _clean_title(titre: str) -> str:
+     t = (titre or "").strip()
+     t = re.sub(r"^(étudier|etudier|réviser|reviser)\s*[:\-–—]?\s*", "", t, flags=re.I)
+@@ -228,13 +242,28 @@ def plan_from_competences(certification) -> ExtractedPlan:
+     return ExtractedPlan(version=None, modules=modules, confiance="estimee")
+ 
+ 
++_FOCUS_RE = re.compile(
++    r"skills measured|exam domains?|content outline|exam objectives|domain 1|"
++    r"compétences évaluées|domaines de l'examen",
++    re.I,
++)
++
++
++def _focus(text: str) -> str:
++    """Garde l'essentiel du guide (à partir de « Skills measured » / « Domain 1 »…)."""
++    if len(text) <= MAX_LLM_CHARS:
++        return text
++    m = _FOCUS_RE.search(text)
++    start = max(0, m.start() - 300) if m else 0
++    return text[start:start + MAX_LLM_CHARS]
++
++
+ def call_llm_extract(text: str) -> dict:
+     from ai_engine.llm import LLMError, LLMNotConfigured, chat_json
+-    clipped = text[:14000] if len(text) > 14000 else text
+     try:
+         return chat_json(
+             SYSTEM_EXTRACT,
+-            PROMPT_EXTRACTION + "\n\n--- TEXTE DU GUIDE ---\n\n" + clipped,
++            PROMPT_EXTRACTION + "\n\n--- TEXTE DU GUIDE ---\n\n" + _focus(text),
+             temperature=0.05, max_tokens=4000,
+         )
+     except LLMNotConfigured:
+@@ -245,38 +274,172 @@ def call_llm_extract(text: str) -> dict:
+         raise PlanExtractionError(str(exc), "llm_error") from exc
+ 
+ 
++# --- Extraction sans IA : titres de domaine suivis d'un pourcentage ---------
++
++_PCT = r"(?P<a>\d{1,3}(?:[.,]\d+)?)\s*(?:[–—-]|à|to)?\s*(?P<b>\d{1,3}(?:[.,]\d+)?)?\s*%"
++_HEAD_PATTERNS = [
++    # Microsoft : « Describe cloud concepts (25–30%) »
++    re.compile(rf"^(?P<t>[^()]{{4,160}}?)\s*[(\[]\s*{_PCT}\s*(?:of\s+(?:the\s+)?(?:exam|scored\s+content))?\s*[)\]]\s*:?$", re.I),
++    # AWS : « Domain 1: Cloud Concepts 24% of scored content »
++    re.compile(rf"^Domain\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}(?:\s*of\s+scored\s+content)?$", re.I),
++    # Tableaux : « 1.0 Network Fundamentals 20% »
++    re.compile(rf"^(?:\d+(?:\.\d+)*\s*[.)]?\s+)?(?P<t>[A-Za-zÀ-ÿ][^%]{{4,160}}?)\s*[:\-–—]?\s+{_PCT}$", re.I),
++]
++_NOT_A_DOMAIN = re.compile(
++    r"passing|pass mark|score|réussite|discount|réduction|reduction|complete|achèvement", re.I
++)
++_TASK_RE = re.compile(r"^(?:task statement|objective|skill|objectif)\s*\d+(?:\.\d+)*\s*[:.\-–—]?\s*(.+)$", re.I)
++_VERSION_RE = re.compile(
++    r"(?:updated|last updated|mis à jour(?: le)?)\s*:?\s*"
++    r"([A-Za-zéû]+\.? \d{1,2},? \d{4}|[A-Za-zéû]+\.? \d{4}|\d{1,2}/\d{1,2}/\d{4})", re.I)
++
++
++def _parse_weight(m) -> float | None:
++    try:
++        a = float(m.group("a").replace(",", "."))
++        b = m.group("b")
++        w = (a + float(b.replace(",", "."))) / 2 if b else a
++    except (TypeError, ValueError):
++        return None
++    return w if 0 < w <= 100 else None
++
++
++def extract_heuristic(text: str) -> ExtractedPlan:
++    """Lit les domaines et leur poids directement dans le texte du guide, sans IA."""
++    lines = [ln.strip() for ln in text.splitlines()]
++    heads, seen = [], set()
++    for i, ln in enumerate(lines):
++        if not ln or len(ln) > 200 or ln.startswith(("- ", "• ", "* ")):
++            continue
++        for pat in _HEAD_PATTERNS:
++            m = pat.match(ln)
++            if not m:
++                continue
++            titre = _clean_title(m.group("t").strip(" :-–—\u00a0"))
++            weight = _parse_weight(m)
++            key = titre.lower()
++            if weight and len(titre) >= 4 and not _NOT_A_DOMAIN.search(titre) and key not in seen:
++                seen.add(key)
++                heads.append((i, titre, weight))
++            break
++    if len(heads) < 2:
++        raise PlanExtractionError(
++            "Aucun domaine avec pourcentage détecté dans la page.", "heuristique_vide")
++    if len(heads) > 12:
++        raise PlanExtractionError(f"Trop de domaines détectés ({len(heads)}).", "nb_modules_invalide")
++    total = sum(w for _, _, w in heads)
++    if not 85 <= total <= 115:
++        raise PlanExtractionError(
++            f"Somme des poids détectés = {total:.1f} (attendu ≈ 100).", "somme_poids")
++
++    modules = []
++    for n, (idx, titre, weight) in enumerate(heads):
++        end = heads[n + 1][0] if n + 1 < len(heads) else min(len(lines), idx + 80)
++        chapters, seen_c = [], set()
++        for ln in lines[idx + 1:end]:
++            task = _TASK_RE.match(ln)
++            if ln.startswith(("- ", "• ", "* ")) or task:
++                c = (task.group(1) if task else ln[2:]).strip(" ;.,")
++                if 4 <= len(c) <= 200 and c.lower() not in seen_c and len(chapters) < 12:
++                    seen_c.add(c.lower())
++                    chapters.append(ExtractedChapter(titre=_clean_title(c)))
++        modules.append(ExtractedModule(
++            titre=titre[:200], poids=round(weight * 100 / total, 2),
++            chapitres=chapters or [ExtractedChapter(titre=titre[:200])],
++        ))
++    vm = _VERSION_RE.search(text)
++    return ExtractedPlan(
++        version=vm.group(1).strip() if vm else None, modules=modules,
++        confiance="officielle", methode="heuristique", raw_text_sample=text[:500],
++    )
++
++
+ def extract_from_text(text: str, source_url: str | None = None) -> ExtractedPlan:
++    """IA si disponible, sinon (ou si l'IA échoue / invente) lecture directe de la page."""
+     if not text or len(text.strip()) < 80:
+         raise PlanExtractionError("Texte du guide trop court.", "texte_insuffisant")
+-    data = call_llm_extract(text)
+-    plan = validate_plan(data, source_text=text)
++    try:
++        plan = validate_plan(call_llm_extract(text), source_text=text)
++        plan.methode = "llm"
++    except PlanExtractionError as llm_exc:
++        try:
++            plan = extract_heuristic(text)
++        except PlanExtractionError as heur_exc:
++            raise PlanExtractionError(
++                f"{llm_exc.message} Lecture directe de la page : {heur_exc.message}",
++                llm_exc.code,
++            ) from heur_exc
+     plan.source_url = source_url
+     return plan
+ 
+ 
+-def fetch_guide_text(url: str) -> str:
+-    import urllib.request
+-    if not is_allowed_url(url):
+-        raise PlanExtractionError(f"Domaine non autorisé : {url}", "domaine_interdit")
+-    req = urllib.request.Request(
+-        url,
+-        headers={"User-Agent": "CertfUp-PlanExtractor/1.0 (academic)"},
+-    )
+-    with urllib.request.urlopen(req, timeout=25) as resp:
+-        raw = resp.read()
+-        ctype = resp.headers.get("Content-Type", "")
+-    if "pdf" in ctype.lower() or url.lower().endswith(".pdf"):
++class _SafeRedirect(urllib.request.HTTPRedirectHandler):
++    def redirect_request(self, req, fp, code, msg, headers, newurl):
++        check_public_url(newurl)  # une redirection ne doit pas mener vers le réseau interne
++        return super().redirect_request(req, fp, code, msg, headers, newurl)
++
++
++def html_to_text(raw_html: str) -> str:
++    """HTML -> texte structuré : une ligne par titre / élément de liste / ligne de tableau."""
++    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|form)\b.*?</\1>", " ", raw_html)
++    main = re.search(r"(?is)<main\b.*?</main>", t) or re.search(r"(?is)<article\b.*?</article>", t)
++    if main and len(main.group(0)) > 2000:
++        t = main.group(0)
++    t = re.sub(r"(?i)<li\b[^>]*>", "\n- ", t)
++    t = re.sub(r"(?i)</?(p|div|br|h[1-6]|tr|table|ul|ol|section|dt|dd)\b[^>]*>", "\n", t)
++    t = re.sub(r"(?s)<[^>]+>", " ", t)
++    t = html_lib.unescape(t).replace("\u00a0", " ")
++    lines = (re.sub(r"[ \t]+", " ", ln).strip() for ln in t.splitlines())
++    return "\n".join(ln for ln in lines if ln)
++
++
++def _pdf_to_text(raw: bytes) -> str:
++    try:
++        from io import BytesIO
++        from pypdf import PdfReader
++    except ImportError:
+         raise PlanExtractionError(
+-            "PDF non supporté ici (utilisez une page HTML du guide).", "pdf_non_supporte"
++            "Lecture des PDF indisponible : installez pypdf (pip install pypdf).",
++            "pdf_support_manquant",
+         )
+     try:
+-        text = raw.decode("utf-8", errors="replace")
+-    except Exception:
+-        text = raw.decode("latin-1", errors="replace")
+-    text = re.sub(r"(?is)<script.*?>.*?</script>", " ", text)
+-    text = re.sub(r"(?is)<style.*?>.*?</style>", " ", text)
+-    text = re.sub(r"(?s)<[^>]+>", " ", text)
+-    return re.sub(r"\s+", " ", text).strip()
++        reader = PdfReader(BytesIO(raw))
++        pages = [(page.extract_text() or "") for page in reader.pages[:60]]
++    except Exception as exc:
++        raise PlanExtractionError(f"PDF illisible : {exc}", "pdf_illisible")
++    return "\n".join(ln.strip() for ln in "\n".join(pages).splitlines() if ln.strip())
++
++
++def fetch_guide_text(url: str) -> str:
++    check_public_url(url)
++    opener = urllib.request.build_opener(_SafeRedirect)
++    req = urllib.request.Request(url, headers={
++        "User-Agent": "Mozilla/5.0 (compatible; CertiUp-PlanExtractor/1.0)",
++        "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.5",
++        "Accept-Language": "en,fr;q=0.8",
++    })
++    try:
++        with opener.open(req, timeout=25) as resp:
++            ctype = (resp.headers.get("Content-Type") or "").lower()
++            is_pdf = "pdf" in ctype or urlparse(url).path.lower().endswith(".pdf")
++            limit = MAX_PDF_BYTES if is_pdf else MAX_HTML_BYTES
++            raw = resp.read(limit + 1)
++            charset = resp.headers.get_content_charset()
++    except PlanExtractionError:
++        raise
++    except urllib.error.HTTPError as exc:
++        raise PlanExtractionError(f"Le site a répondu HTTP {exc.code}.", "http_error")
++    except (urllib.error.URLError, TimeoutError, OSError) as exc:
++        raise PlanExtractionError(f"Site inaccessible : {exc}", "reseau")
++    if len(raw) > limit:
++        raise PlanExtractionError("Page trop volumineuse.", "page_trop_grande")
++    if is_pdf or raw[:5] == b"%PDF-":
++        return _pdf_to_text(raw)
++    try:
++        html_text = raw.decode(charset or "utf-8", errors="replace")
++    except LookupError:
++        html_text = raw.decode("utf-8", errors="replace")
++    return html_to_text(html_text)
+ 
+ 
+ def default_heures_preparation(certification) -> int:
+@@ -397,50 +560,108 @@ def apply_plan_to_certification(certification, plan: ExtractedPlan) -> dict:
+     }
+ 
+ 
+-def ensure_plan_for_certification(certification, force: bool = False) -> dict:
+-    """Construit / rafraîchit modules+chapitres. Ne bloque jamais l'étudiant."""
+-    from .models import ModuleFormation
++_PLACEHOLDER_RE = re.compile(r"contenu de la certification|^préparation\s*[—-]", re.I)
+ 
+-    existing = ModuleFormation.objects.filter(
+-        certification=certification, source__in=("officiel", "extraction"),
+-    ).count()
+-    if existing >= 2 and not force:
+-        # S'assurer que les durées sont renseignées
+-        missing_dur = ModuleFormation.objects.filter(
+-            certification=certification, duree_estimee_minutes__isnull=True,
+-        ).exists()
+-        if missing_dur:
+-            _assign_chapter_durations(
+-                certification,
+-                ModuleFormation.objects.filter(certification=certification).order_by("ordre"),
+-            )
+-        return {"status": "deja_present", "nb_modules": existing, "confiance": "existante"}
+ 
+-    url = (
+-        getattr(certification, "guide_officiel_url", None)
+-        or certification.source_url
+-        or certification.provider_url
+-    )
+-    plan = None
++def candidate_urls(certification) -> list:
++    """Lien du guide fourni par l'admin d'abord, puis les autres liens de la fiche."""
++    urls = []
++    for url in (
++        getattr(certification, "guide_officiel_url", None),
++        certification.source_url,
++        certification.provider_url,
++    ):
++        if url and is_allowed_url(url) and url not in urls:
++            urls.append(url)
++    return urls
++
++
++def extract_official_plan(certification, urls=None):
++    """Essaie chaque lien ; retourne (plan | None, liste d'erreurs lisibles)."""
+     errors = []
+-    if url and is_allowed_url(url):
++    for url in urls or candidate_urls(certification):
+         try:
+-            text = fetch_guide_text(url)
+-            plan = extract_from_text(text, source_url=url)
++            return extract_from_text(fetch_guide_text(url), source_url=url), errors
+         except PlanExtractionError as exc:
+-            errors.append(f"{exc.code}: {exc.message}")
+-            logger.info("Extraction %s : %s", certification.code, exc.message)
++            errors.append(f"{url} → {exc.message}")
++            logger.info("Extraction %s (%s) : %s", certification.code, exc.code, exc.message)
+         except Exception as exc:
+-            errors.append(str(exc))
++            errors.append(f"{url} → {exc}")
+             logger.exception("fetch/extract %s", certification.code)
++    return None, errors
++
++
++def _is_extracted(module) -> bool:
++    """Module créé par l'extracteur (par opposition à saisi par l'admin / importé)."""
++    return module.source == "extraction" or module.date_recuperation is not None
++
++
++def _has_placeholder(modules) -> bool:
++    for m in modules:
++        if _PLACEHOLDER_RE.search(m.titre or ""):
++            return True
++        if any(_PLACEHOLDER_RE.search(c.titre or "") for c in m.chapitres.all()):
++            return True
++    return False
++
+ 
++def ensure_plan_for_certification(certification, force: bool = False,
++                                  allow_fallback: bool = True,
++                                  remplacer: bool = False) -> dict:
++    """Construit / rafraîchit modules + chapitres depuis le guide officiel.
++
++    - Un programme saisi par l'admin (ou importé) n'est jamais écrasé, sauf `remplacer=True`.
++    - `allow_fallback=False` : en cas d'échec, rien n'est modifié (action explicite de l'admin).
++    """
++    from .models import ModuleFormation
++
++    modules = list(certification.modules.prefetch_related("chapitres"))
++    curated = [m for m in modules if not _is_extracted(m)]
++    official = any(m.niveau_confiance == "officielle" for m in modules)
++
++    if modules and not force and (curated or official):
++        if any(m.duree_estimee_minutes is None for m in modules):
++            _assign_chapter_durations(certification, certification.modules.order_by("ordre", "id"))
++        return {"status": "deja_present", "nb_modules": len(modules),
++                "confiance": "existante", "errors": []}
++    if curated and not remplacer:
++        return {"status": "programme_existant", "nb_modules": len(modules),
++                "confiance": "existante", "errors": []}
++
++    plan, errors = extract_official_plan(certification)
+     if plan is None:
++        if not allow_fallback:
++            return {"status": "echec", "nb_modules": len(modules), "confiance": None,
++                    "errors": errors or ["Aucun lien de guide officiel renseigné."]}
+         plan = plan_from_competences(certification)
++        plan.methode = "competences"
+         errors.append("fallback_competences")
+ 
++    if remplacer:
++        ModuleFormation.objects.filter(certification=certification).delete()
+     report = apply_plan_to_certification(certification, plan)
+-    report["status"] = "ok"
+-    report["errors"] = errors
+-    report["source_url"] = plan.source_url
+-    report["confiance"] = plan.confiance
++    report.update(status="ok", errors=errors, source_url=plan.source_url,
++                  confiance=plan.confiance, methode=plan.methode)
+     return report
++
++
++def auto_ensure_plan(certification):
++    """Appelé à la génération du planning : remplace les plans génériques par le guide officiel.
++
++    Tentative au plus toutes les 6 h par certification ; ne touche jamais au programme admin.
++    """
++    modules = list(certification.modules.prefetch_related("chapitres"))
++    if any(not _is_extracted(m) for m in modules):
++        return None
++    if any(m.niveau_confiance == "officielle" for m in modules):
++        return None
++    placeholder = _has_placeholder(modules)
++    if modules and not placeholder and not candidate_urls(certification):
++        return None
++    key = f"plan_auto:{certification.pk}"
++    if cache.get(key):
++        return None
++    cache.set(key, 1, AUTO_RETRY_SECONDS)
++    return ensure_plan_for_certification(
++        certification, force=True, allow_fallback=(not modules) or placeholder,
++    )
+diff --git a/backend/catalog/serializers.py b/backend/catalog/serializers.py
+index 053a166..d1b1790 100644
+--- a/backend/catalog/serializers.py
++++ b/backend/catalog/serializers.py
+@@ -280,6 +280,7 @@ class CertificationDetailSerializer(CertificationListSerializer):
+             "modalites_examen",
+             "prix_etudiant",
+             "source_url",
++            "guide_officiel_url",
+             "provider_url",
+             "source_catalogue",
+             "sources_complementaires",
+@@ -357,6 +358,7 @@ WRITE_FIELDS = [
+     "incluse_bourse",
+     "image",
+     "source_url",
++    "guide_officiel_url",
+     "provider_url",
+     "statut_editeur",
+     "est_active",
+@@ -403,6 +405,14 @@ class CertificationWriteSerializer(serializers.ModelSerializer):
+             raise serializers.ValidationError("Une certification avec ce code existe déjà.")
+         return value
+ 
++    def validate_guide_officiel_url(self, value):
++        value = (value or "").strip()
++        if not value:
++            return None
++        if not value.lower().startswith(("http://", "https://")):
++            raise serializers.ValidationError("Le lien doit commencer par http:// ou https://.")
++        return value
++
+     def validate_devise(self, value):
+         if value:
+             value = value.strip().upper()
+diff --git a/backend/catalog/test_guide_extraction.py b/backend/catalog/test_guide_extraction.py
+new file mode 100644
+index 0000000..dd7b326
+--- /dev/null
++++ b/backend/catalog/test_guide_extraction.py
+@@ -0,0 +1,230 @@
++"""Extraction des modules depuis le guide officiel fourni par l'admin."""
++
++import pytest
++
++from ai_engine import planner
++from catalog import plan_extractor as px
++from catalog.models import Chapitre, ModuleFormation
++from journey.models import ParcoursCertification
++from revision_plans.models import PlanningRevision, TacheRevision
++
++pytestmark = pytest.mark.django_db
++
++# Page type « Study guide » Microsoft Learn (structure : titres avec pourcentage + listes).
++MS_HTML = """
++<html><body><nav>Menu Navigation Learn</nav><main>
++<h1>Study guide for Exam AZ-900: Microsoft Azure Fundamentals</h1>
++<p>Last updated: November 12, 2025</p>
++<h2>Skills measured</h2>
++<h3>Describe cloud concepts (25–30%)</h3>
++<ul><li>Define cloud computing</li><li>Describe the shared responsibility model</li>
++<li>Describe the benefits of using cloud services</li></ul>
++<h3>Describe Azure architecture and services (35–40%)</h3>
++<ul><li>Describe the core architectural components of Azure</li>
++<li>Describe Azure compute and networking services</li></ul>
++<h3>Describe Azure management and governance (30–35%)</h3>
++<ul><li>Describe cost management in Azure</li><li>Describe features and tools in Azure for governance</li></ul>
++<p>Passing score 70%</p>
++</main><footer>Footer</footer></body></html>
++"""
++
++# Page type AWS : « Domain N: … X% of scored content ».
++AWS_HTML = """<main>
++<h2>Content outline</h2>
++<p>Domain 1: Cloud Concepts 24% of scored content</p>
++<p>Task Statement 1.1: Define the benefits of the AWS Cloud.</p>
++<p>Domain 2: Security and Compliance 30% of scored content</p>
++<p>Domain 3: Cloud Technology and Services 34% of scored content</p>
++<p>Domain 4: Billing, Pricing, and Support 12% of scored content</p>
++""" + "<p>Texte de remplissage pour dépasser la taille minimale. </p>" * 60 + "</main>"
++
++# Tableau : « 1.0 Network Fundamentals 20% ».
++TABLE_HTML = """<table>
++<tr><td>1.0 Network Fundamentals</td><td>20%</td></tr>
++<tr><td>2.0 Network Access</td><td>20%</td></tr>
++<tr><td>3.0 IP Connectivity</td><td>25%</td></tr>
++<tr><td>4.0 IP Services</td><td>10%</td></tr>
++<tr><td>5.0 Security Fundamentals</td><td>15%</td></tr>
++<tr><td>6.0 Automation and Programmability</td><td>10%</td></tr>
++</table><p>""" + "Texte. " * 40 + "</p>"
++
++
++@pytest.fixture
++def offline_llm(monkeypatch):
++    """Pas de clé OpenAI : on exerce la lecture directe de la page."""
++    def _no_key(text):
++        raise px.PlanExtractionError("OPENAI_API_KEY absente", "llm_non_configure")
++    monkeypatch.setattr(px, "call_llm_extract", _no_key)
++
++
++def serve(monkeypatch, html):
++    monkeypatch.setattr(px, "fetch_guide_text", lambda url: px.html_to_text(html))
++
++
++# --------------------------------------------------------------------------- lecture directe
++
++
++def test_microsoft_page_modules_and_weights(offline_llm):
++    plan = px.extract_from_text(px.html_to_text(MS_HTML), source_url="https://learn.microsoft.com/x")
++    assert plan.methode == "heuristique" and plan.confiance == "officielle"
++    assert [m.titre for m in plan.modules] == [
++        "Describe cloud concepts",
++        "Describe Azure architecture and services",
++        "Describe Azure management and governance",
++    ]
++    assert abs(sum(m.poids for m in plan.modules) - 100) < 0.1
++    assert [c.titre for c in plan.modules[0].chapitres][:2] == [
++        "Define cloud computing", "Describe the shared responsibility model"]
++    assert "Passing" not in " ".join(m.titre for m in plan.modules)
++    assert plan.version and "2025" in plan.version
++
++
++def test_aws_domain_pages(offline_llm):
++    plan = px.extract_from_text(px.html_to_text(AWS_HTML))
++    assert [m.titre for m in plan.modules][:2] == ["Cloud Concepts", "Security and Compliance"]
++    assert len(plan.modules) == 4
++    assert plan.modules[0].chapitres[0].titre == "Define the benefits of the AWS Cloud"
++
++
++def test_table_pages(offline_llm):
++    plan = px.extract_from_text(px.html_to_text(TABLE_HTML))
++    assert plan.modules[0].titre == "Network Fundamentals"
++    assert len(plan.modules) == 6 and abs(sum(m.poids for m in plan.modules) - 100) < 0.1
++
++
++def test_page_without_domains_is_rejected(offline_llm):
++    with pytest.raises(px.PlanExtractionError):
++        px.extract_from_text("Bienvenue sur notre site. " * 20)
++
++
++# --------------------------------------------------------------------------- sécurité URL
++
++
++@pytest.mark.parametrize("url", [
++    "http://localhost:8000/admin", "http://127.0.0.1/", "http://169.254.169.254/latest/meta-data",
++    "http://10.0.0.5/guide", "file:///etc/passwd", "ftp://example.com/x",
++])
++def test_non_public_urls_are_refused(url):
++    with pytest.raises(px.PlanExtractionError):
++        px.check_public_url(url)
++
++
++# --------------------------------------------------------------------------- API admin
++
++
++def test_admin_provides_guide_url_and_extracts(auth_api, admin, make_certification, monkeypatch, offline_llm):
++    cert = make_certification(code="AZ-900X", nom="Azure Fundamentals")
++    serve(monkeypatch, MS_HTML)
++    api = auth_api(admin)
++    patched = api.patch(f"/api/v1/certifications/{cert.id}/",
++                        {"guide_officiel_url": "https://learn.microsoft.com/credentials/az-900"},
++                        format="json")
++    assert patched.status_code == 200, patched.data
++    assert patched.data["guide_officiel_url"] == "https://learn.microsoft.com/credentials/az-900"
++
++    res = api.post(f"/api/v1/certifications/{cert.id}/extraire-programme/", {}, format="json")
++    assert res.status_code == 200, res.data
++    assert res.data["confiance"] == "officielle" and res.data["nb_modules"] == 3
++    titles = list(cert.modules.order_by("ordre").values_list("titre", flat=True))
++    assert titles[0] == "Describe cloud concepts"
++    assert all(m.niveau_confiance == "officielle" and m.source == "officiel" for m in cert.modules.all())
++    assert Chapitre.objects.filter(module__certification=cert).count() == 7
++    assert cert.modules.first().poids_pourcent is not None
++
++
++def test_extraction_requires_a_link(auth_api, admin, make_certification):
++    cert = make_certification(source_url=None, provider_url=None)
++    res = auth_api(admin).post(f"/api/v1/certifications/{cert.id}/extraire-programme/")
++    assert res.status_code == 400 and res.data["code"] == "lien_absent"
++
++
++def test_failed_extraction_changes_nothing(auth_api, admin, make_certification):
++    cert = make_certification(guide_officiel_url="https://learn.microsoft.com/x")
++    res = auth_api(admin).post(f"/api/v1/certifications/{cert.id}/extraire-programme/")
++    assert res.status_code == 422 and res.data["errors"]
++    assert not cert.modules.exists()
++
++
++def test_admin_programme_is_protected_unless_replaced(auth_api, admin, make_certification,
++                                                      monkeypatch, offline_llm):
++    cert = make_certification(guide_officiel_url="https://learn.microsoft.com/x")
++    ModuleFormation.objects.create(certification=cert, titre="Mon module", ordre=1, source="admin")
++    serve(monkeypatch, MS_HTML)
++    api = auth_api(admin)
++    url = f"/api/v1/certifications/{cert.id}/extraire-programme/"
++    refused = api.post(url, {}, format="json")
++    assert refused.status_code == 409 and refused.data["code"] == "programme_existant"
++    assert cert.modules.get().titre == "Mon module"
++    replaced = api.post(url, {"remplacer": True}, format="json")
++    assert replaced.status_code == 200
++    assert not cert.modules.filter(titre="Mon module").exists() and cert.modules.count() == 3
++
++
++def test_student_cannot_extract(auth_api, student, make_certification):
++    cert = make_certification(guide_officiel_url="https://learn.microsoft.com/x")
++    assert auth_api(student).post(f"/api/v1/certifications/{cert.id}/extraire-programme/").status_code == 403
++
++
++def test_invalid_guide_url_is_rejected(auth_api, admin, make_certification):
++    cert = make_certification()
++    res = auth_api(admin).patch(f"/api/v1/certifications/{cert.id}/",
++                                {"guide_officiel_url": "javascript:alert(1)"}, format="json")
++    assert res.status_code == 400
++
++
++# --------------------------------------------------------------------------- planning
++
++
++def _start(api, cert):
++    return api.post("/api/v1/me/parcours/commencer/", {
++        "certification_id": cert.id, "duree_seance_minutes": 60,
++        "disponibilites": [{"jour_semaine": 0, "duree_disponible_minutes": 120},
++                           {"jour_semaine": 3, "duree_disponible_minutes": 120}],
++    }, format="json")
++
++
++def test_generic_plan_is_replaced_by_official_modules_at_generation(
++        auth_api, student, make_certification, monkeypatch, offline_llm):
++    """Régression : « Étudier : Étudier le contenu de la certification (partie 1/18) »."""
++    cert = make_certification(code="AZ-900Y", guide_officiel_url="https://learn.microsoft.com/x",
++                              duree_preparation_heures=20)
++    old = ModuleFormation.objects.create(
++        certification=cert, titre="Étudier le contenu de la certification", ordre=1,
++        source="extraction", niveau_confiance="estimee")
++    Chapitre.objects.create(module=old, titre="Étudier le contenu de la certification", ordre=1)
++    serve(monkeypatch, MS_HTML)
++
++    res = _start(auth_api(student), cert)
++    assert res.status_code == 201 and res.data["planning_id"], res.data
++    titles = set(TacheRevision.objects.filter(seance__planning_id=res.data["planning_id"])
++                 .values_list("titre", flat=True))
++    joined = " | ".join(titles)
++    assert "contenu de la certification" not in joined.lower()
++    assert "Étudier : Étudier" not in joined
++    assert any(t.startswith("Étudier : Define cloud computing") or
++               t.startswith("Étudier : Describe cloud concepts") for t in titles), titles
++    plan = PlanningRevision.objects.get(pk=res.data["planning_id"])
++    assert plan.parametres["provenance"] == "officielle"
++
++
++def test_study_title_strips_legacy_prefix():
++    assert planner._study_title("Étudier le contenu de la certification") == \
++        "Étudier : le contenu de la certification"
++    assert planner._study_title("Étudier : Réseaux") == "Étudier : Réseaux"
++    assert planner._study_title("Réseaux") == "Étudier : Réseaux"
++
++
++def test_auto_extraction_is_rate_limited_and_never_touches_admin_modules(
++        make_certification, monkeypatch, offline_llm):
++    cert = make_certification(guide_officiel_url="https://learn.microsoft.com/x")
++    ModuleFormation.objects.create(certification=cert, titre="Mon module", ordre=1, source="admin")
++    serve(monkeypatch, MS_HTML)
++    assert px.auto_ensure_plan(cert) is None
++    assert cert.modules.get().titre == "Mon module"
++
++    other = make_certification(guide_officiel_url="https://learn.microsoft.com/y")
++    calls = []
++    monkeypatch.setattr(px, "fetch_guide_text", lambda url: calls.append(url) or "x")
++    px.auto_ensure_plan(other)
++    px.auto_ensure_plan(other)
++    assert len(calls) == 1  # une seule tentative réseau dans la fenêtre de 6 h
+diff --git a/backend/catalog/views.py b/backend/catalog/views.py
+index be29e7f..cf59ff8 100644
+--- a/backend/catalog/views.py
++++ b/backend/catalog/views.py
+@@ -43,7 +43,8 @@ class CertificationViewSet(viewsets.ModelViewSet):
+     http_method_names = ["get", "post", "put", "patch", "head", "options"]
+ 
+     def get_permissions(self):
+-        if self.action in ("create", "update", "partial_update", "activer", "desactiver"):
++        if self.action in ("create", "update", "partial_update", "activer", "desactiver",
++                           "extraire_programme"):
+             return [IsAuthenticated(), IsAdminRole()]
+         return [IsAuthenticated()]
+ 
+@@ -121,6 +122,32 @@ class CertificationViewSet(viewsets.ModelViewSet):
+         modules = certification.modules.prefetch_related("chapitres__ressources", "ressources")
+         return Response(ModuleSerializer(modules, many=True).data)
+ 
++    @action(detail=True, methods=["post"], url_path="extraire-programme")
++    def extraire_programme(self, request, pk=None):
++        """Admin : extrait modules + poids depuis le guide officiel dont il a fourni le lien."""
++        from .plan_extractor import candidate_urls, ensure_plan_for_certification
++
++        certification = self.get_object()
++        if not candidate_urls(certification):
++            return Response(
++                {"detail": "Renseignez d'abord le lien du guide officiel dans la fiche.",
++                 "code": "lien_absent"}, status=status.HTTP_400_BAD_REQUEST)
++        remplacer = bool(request.data.get("remplacer"))
++        report = ensure_plan_for_certification(
++            certification, force=True, allow_fallback=False, remplacer=remplacer)
++        if report["status"] == "programme_existant":
++            return Response(
++                {"detail": "Un programme saisi ou importé existe déjà. Confirmez son remplacement.",
++                 "code": "programme_existant", "nb_modules": report["nb_modules"]},
++                status=status.HTTP_409_CONFLICT)
++        if report["status"] == "echec":
++            return Response(
++                {"detail": "Extraction impossible depuis ce lien. Aucun changement n'a été fait.",
++                 "code": "extraction_impossible", "errors": report["errors"]},
++                status=status.HTTP_422_UNPROCESSABLE_ENTITY)
++        modules = certification.modules.prefetch_related("chapitres__ressources", "ressources")
++        return Response({**report, "programme": ModuleSerializer(modules, many=True).data})
++
+     @action(detail=False, methods=["get"], url_path="options",
+             permission_classes=[IsAuthenticated])
+     def list_options(self, request):
+diff --git a/backend/conftest.py b/backend/conftest.py
+index d59757d..89a8e98 100644
+--- a/backend/conftest.py
++++ b/backend/conftest.py
+@@ -17,6 +17,17 @@ def _clear_cache():
+     cache.clear()
+ 
+ 
++@pytest.fixture(autouse=True)
++def _no_network_for_guides(monkeypatch):
++    """Les tests ne doivent jamais appeler un site externe."""
++    from catalog import plan_extractor
++
++    def _offline(url):
++        raise plan_extractor.PlanExtractionError("réseau désactivé en test", "reseau")
++
++    monkeypatch.setattr(plan_extractor, "fetch_guide_text", _offline)
++
++
+ @pytest.fixture
+ def api():
+     return APIClient()
+diff --git a/backend/requirements.txt b/backend/requirements.txt
+index e6cfc6c..b333c74 100644
+--- a/backend/requirements.txt
++++ b/backend/requirements.txt
+@@ -9,4 +9,5 @@ pytest==9.1.1
+ pytest-django==4.14.0
+ # Sprint 2 — moteur de recommandation (TF-IDF, similarité cosinus)
+ scikit-learn==1.9.1
+-numpy==2.3.5
+\ No newline at end of file
++numpy==2.3.5
++pypdf==6.1.1
+diff --git a/backend/revision_plans/services.py b/backend/revision_plans/services.py
+index f5913a0..69a0992 100644
+--- a/backend/revision_plans/services.py
++++ b/backend/revision_plans/services.py
+@@ -135,12 +135,12 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
+                             400, "disponibilites_absentes", ["disponibilites"])
+     cert = parcours.certification
+     try:
+-        from catalog.plan_extractor import ensure_plan_for_certification
+-        if not cert.modules.exists():
+-            ensure_plan_for_certification(cert)
++        # Remplace un plan générique par les modules du guide officiel fourni par l'admin.
++        from catalog.plan_extractor import auto_ensure_plan
++        auto_ensure_plan(cert)
+     except Exception as exc:
+         import logging
+-        logging.getLogger(__name__).warning("ensure_plan: %s", exc)
++        logging.getLogger(__name__).warning("auto_ensure_plan: %s", exc)
+     modules = programme_inputs(cert)
+     exams = exam_inputs(cert)
+     volume, volume_source = volume_for(parcours)
+diff --git a/frontend/src/app/admin/certification-edit-dialog.component.ts b/frontend/src/app/admin/certification-edit-dialog.component.ts
+index 155a385..c6c70fb 100644
+--- a/frontend/src/app/admin/certification-edit-dialog.component.ts
++++ b/frontend/src/app/admin/certification-edit-dialog.component.ts
+@@ -79,6 +79,8 @@ const fromBool = (v: boolean | null | undefined) => (v === true ? 'true' : v ===
+             <mat-form-field><mat-label>Prise en charge par une bourse</mat-label><mat-select formControlName="incluse_bourse">
+               <mat-option value="">Non renseigné</mat-option><mat-option value="true">Oui</mat-option><mat-option value="false">Non</mat-option></mat-select></mat-form-field>
+             <mat-form-field class="span2"><mat-label>Lien officiel</mat-label><input matInput type="url" formControlName="source_url" /></mat-form-field>
++            <mat-form-field class="span2"><mat-label>Guide d'examen officiel (lien)</mat-label><input matInput type="url" formControlName="guide_officiel_url" placeholder="https://learn.microsoft.com/…/study-guide" />
++              <mat-hint>Page ou PDF de l'éditeur : les modules et leurs poids en seront extraits automatiquement.</mat-hint></mat-form-field>
+             <mat-form-field class="span2"><mat-label>Page fournisseur</mat-label><input matInput type="url" formControlName="provider_url" /></mat-form-field>
+           </div></mat-tab>
+         </mat-tab-group>
+@@ -139,6 +141,7 @@ export class CertificationEditDialogComponent {
+     incluse_frais_tekup: [fromBool(this.c?.incluse_frais_tekup)],
+     incluse_bourse: [fromBool(this.c?.incluse_bourse)],
+     source_url: [this.c?.source_url ?? ''],
++    guide_officiel_url: [this.c?.guide_officiel_url ?? ''],
+     provider_url: [this.c?.provider_url ?? ''],
+   });
+ 
+@@ -167,7 +170,7 @@ export class CertificationEditDialogComponent {
+       valeur_indicative: v.valeur_indicative === null || v.valeur_indicative === '' ? null : String(v.valeur_indicative),
+       devise: text(v.devise), prix_etudiant: v.prix_etudiant === null || v.prix_etudiant === '' ? null : String(v.prix_etudiant),
+       incluse_frais_tekup: toBool(v.incluse_frais_tekup), incluse_bourse: toBool(v.incluse_bourse),
+-      source_url: text(v.source_url), provider_url: text(v.provider_url),
++      source_url: text(v.source_url), guide_officiel_url: text(v.guide_officiel_url), provider_url: text(v.provider_url),
+     };
+     this.saving.set(true);
+     this.error.set('');
+diff --git a/frontend/src/app/admin/programme-editor.component.ts b/frontend/src/app/admin/programme-editor.component.ts
+index 38a5bbd..0c2a09d 100644
+--- a/frontend/src/app/admin/programme-editor.component.ts
++++ b/frontend/src/app/admin/programme-editor.component.ts
+@@ -1,5 +1,6 @@
+ import { NgTemplateOutlet } from '@angular/common';
+ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
++import { HttpErrorResponse } from '@angular/common/http';
+ import { MatButtonModule } from '@angular/material/button';
+ import { MatExpansionModule } from '@angular/material/expansion';
+ import { MatTooltipModule } from '@angular/material/tooltip';
+@@ -31,12 +32,25 @@ import { ProgrammeItemData, ProgrammeItemDialogComponent } from './programme-ite
+           <div class="grow"><h1>Programme de formation</h1><p class="muted">{{ c.nom }}, {{ c.fournisseur }}</p></div>
+           <div class="row">
+             <a mat-stroked-button [routerLink]="['/certifications', c.id]">Voir la fiche</a>
++            <button mat-stroked-button type="button" (click)="extract(false)" [disabled]="extracting()"
++              matTooltip="Lit les domaines et leurs poids dans le guide officiel dont le lien est renseigné dans la fiche">
++              <span class="material-symbols-rounded">auto_awesome</span>{{ extracting() ? 'Extraction…' : 'Extraire depuis le guide officiel' }}</button>
+             <button mat-flat-button type="button" (click)="addModule()"><span class="material-symbols-rounded">add</span>Ajouter un module</button>
+           </div>
+         </header>
+         <div class="callout info hint"><span class="material-symbols-rounded">info</span>
+           Les modules marqués « officiel » proviennent de l'import TEK-UP/éditeur. Renseignez les durées uniquement si elles sont connues : sans durée, le planificateur utilise la pondération officielle et un volume total.</div>
+ 
++        @if (!c.guide_officiel_url) {
++          <div class="callout warning hint"><span class="material-symbols-rounded">link_off</span>
++            Aucun lien de guide officiel : renseignez-le dans « Modifier » (onglet liens) pour extraire automatiquement les modules.</div>
++        }
++        @if (extractErrors().length) {
++          <div class="callout error hint"><span class="material-symbols-rounded">error</span>
++            <div><strong>Extraction impossible, le programme n'a pas été modifié.</strong>
++              @for (e of extractErrors(); track e) { <div>{{ e }}</div> }
++              <div class="muted">Vérifiez le lien (page HTML ou PDF de l'éditeur) ou saisissez les modules à la main.</div></div></div>
++        }
+         @if (!c.programme.length) {
+           <app-empty-state illustration="catalog" title="Aucun module" text="Organisez le programme en modules puis en chapitres.">
+             <button mat-flat-button type="button" (click)="addModule()">Ajouter le premier module</button></app-empty-state>
+@@ -47,7 +61,7 @@ import { ProgrammeItemData, ProgrammeItemDialogComponent } from './programme-ite
+               <mat-expansion-panel-header>
+                 <mat-panel-title><span class="num">{{ m.ordre }}</span>{{ m.titre }}</mat-panel-title>
+                 <mat-panel-description>
+-                  <span class="badge" [class.success]="m.source === 'officiel'" [class.violet]="m.source !== 'officiel'">{{ m.source === 'officiel' ? 'Officiel' : 'Administration' }}</span>
++                  <span class="badge" [class.success]="m.source === 'officiel'" [class.violet]="m.source !== 'officiel'">{{ m.source === 'officiel' ? 'Officiel' : m.source === 'extraction' ? 'Estimé' : 'Administration' }}</span>
+                   @if (m.poids_examen) { <span class="badge teal">{{ m.poids_examen }}</span> }
+                 </mat-panel-description>
+               </mat-expansion-panel-header>
+@@ -120,6 +134,8 @@ export class ProgrammeEditorComponent {
+   readonly cert = signal<CertificationDetail | null>(null);
+   readonly loading = signal(true);
+   readonly error = signal('');
++  readonly extracting = signal(false);
++  readonly extractErrors = signal<string[]>([]);
+ 
+   ngOnInit(): void { this.load(); }
+ 
+@@ -144,6 +160,35 @@ export class ProgrammeEditorComponent {
+     this.open({ kind: 'ressource', certification: this.cert()!.id, module: m, item: r, modules: this.cert()!.programme });
+   }
+ 
++  /** Extrait les modules depuis le guide officiel ; demande confirmation avant d'écraser un programme existant. */
++  extract(remplacer: boolean): void {
++    this.extracting.set(true);
++    this.extractErrors.set([]);
++    this.catalog.extractProgramme(this.cert()!.id, remplacer).subscribe({
++      next: (r) => {
++        this.extracting.set(false);
++        const how = r.methode === 'llm' ? 'par IA' : 'par lecture directe de la page';
++        this.toast.success(`${r.nb_modules} modules extraits du guide officiel (${how}).`);
++        this.load();
++      },
++      error: (e: HttpErrorResponse) => {
++        this.extracting.set(false);
++        if (e.status === 409) {
++          this.dialog.confirm({
++            title: 'Remplacer le programme existant ?',
++            message: `Ce programme contient déjà ${e.error?.nb_modules ?? ''} module(s) saisis ou importés.`,
++            details: ['Ils seront remplacés par les modules du guide officiel.', 'Les tâches déjà planifiées des étudiants restent dans leur historique.'],
++            icon: 'auto_awesome', tone: 'warning', confirmLabel: 'Remplacer',
++          }).subscribe((ok) => { if (ok) this.extract(true); });
++        } else if (e.status === 422) {
++          this.extractErrors.set(e.error?.errors ?? [apiError(e)]);
++        } else {
++          this.toast.error(apiError(e));
++        }
++      },
++    });
++  }
++
+   remove(kind: 'module' | 'chapitre' | 'ressource', id: number, titre: string): void {
+     const actions: Record<string, () => Observable<void>> = {
+       module: () => this.catalog.deleteModule(id), chapitre: () => this.catalog.deleteChapter(id), ressource: () => this.catalog.deleteResource(id),
+diff --git a/frontend/src/app/core/models/models.ts b/frontend/src/app/core/models/models.ts
+index 4fc65e5..07fcce6 100644
+--- a/frontend/src/app/core/models/models.ts
++++ b/frontend/src/app/core/models/models.ts
+@@ -137,6 +137,7 @@ export interface CertificationDetail extends CertificationSummary {
+   modalites_examen: string | null;
+   prix_etudiant: string | null;
+   source_url: string | null;
++  guide_officiel_url: string | null;
+   provider_url: string | null;
+   source_catalogue: string | null;
+   sources_complementaires: string[];
+@@ -454,3 +455,13 @@ export interface AdminExamPayload {
+   est_publie: boolean;
+   questions: AdminQuestion[];
+ }
++
++/** Réponse de POST /certifications/:id/extraire-programme/ */
++export interface ExtractionProgramme {
++  status: string;
++  confiance: 'officielle' | 'estimee';
++  methode: 'llm' | 'heuristique' | 'competences';
++  nb_modules: number;
++  source_url: string | null;
++  errors: string[];
++}
+diff --git a/frontend/src/app/core/services/api.services.ts b/frontend/src/app/core/services/api.services.ts
+index e42e950..771ca57 100644
+--- a/frontend/src/app/core/services/api.services.ts
++++ b/frontend/src/app/core/services/api.services.ts
+@@ -16,6 +16,7 @@ import {
+   DemandeExamen,
+   Disponibilite,
+   DisponibilitesPayload,
++  ExtractionProgramme,
+   Eligibilite,
+   ExamenEtudiant,
+   ModuleFormation,
+@@ -65,6 +66,10 @@ export class CatalogService {
+   setActive(id: number, active: boolean): Observable<CertificationDetail> {
+     return this.http.post<CertificationDetail>(`${API}/certifications/${id}/${active ? 'activer' : 'desactiver'}/`, {});
+   }
++  /** Admin : extrait modules + poids depuis le guide officiel dont le lien est renseigné. */
++  extractProgramme(id: number, remplacer = false): Observable<ExtractionProgramme> {
++    return this.http.post<ExtractionProgramme>(`${API}/certifications/${id}/extraire-programme/`, { remplacer });
++  }
+   // Programme (admin)
+   createModule(payload: Partial<ModuleFormation>): Observable<ModuleFormation> {
+     return this.http.post<ModuleFormation>(`${API}/admin/modules/`, payload);

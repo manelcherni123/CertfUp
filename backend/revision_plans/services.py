@@ -65,9 +65,11 @@ def programme_inputs(certification):
                 id=chapter.id, titre=chapter.titre, duree_minutes=chapter.duree_estimee_minutes,
                 nb_points=len(points), points=points,
             ))
+        poids_num = float(module.poids_pourcent) if module.poids_pourcent is not None else None
         modules.append(planner.ModuleInput(
             id=module.id, titre=module.titre, poids_examen=module.poids_examen,
             duree_minutes=module.duree_estimee_minutes, chapitres=chapters,
+            poids_pourcent=poids_num,
         ))
     return modules
 
@@ -133,15 +135,12 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
                             400, "disponibilites_absentes", ["disponibilites"])
     cert = parcours.certification
     try:
-        from catalog.plan_extractor import ensure_plan_for_certification
-        if not cert.modules.exists():
-            ensure_plan_for_certification(cert)
-        elif cert.modules.filter(source__in=("officiel", "extraction")).count() < 2:
-            # Peu de modules structurés : tenter une extraction si guide dispo
-            ensure_plan_for_certification(cert)
+        # Remplace un plan générique par les modules du guide officiel fourni par l'admin.
+        from catalog.plan_extractor import auto_ensure_plan
+        auto_ensure_plan(cert)
     except Exception as exc:
         import logging
-        logging.getLogger(__name__).warning("ensure_plan: %s", exc)
+        logging.getLogger(__name__).warning("auto_ensure_plan: %s", exc)
     modules = programme_inputs(cert)
     exams = exam_inputs(cert)
     volume, volume_source = volume_for(parcours)

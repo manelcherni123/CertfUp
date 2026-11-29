@@ -17,6 +17,17 @@ def _clear_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _no_network_for_guides(monkeypatch):
+    """Les tests ne doivent jamais appeler un site externe."""
+    from catalog import plan_extractor
+
+    def _offline(url):
+        raise plan_extractor.PlanExtractionError("réseau désactivé en test", "reseau")
+
+    monkeypatch.setattr(plan_extractor, "fetch_guide_text", _offline)
+
+
 @pytest.fixture
 def api():
     return APIClient()

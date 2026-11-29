@@ -10,3 +10,4 @@ pytest-django==4.14.0
 # Sprint 2 — moteur de recommandation (TF-IDF, similarité cosinus)
 scikit-learn==1.9.1
 numpy==2.3.5
+pypdf==6.1.1

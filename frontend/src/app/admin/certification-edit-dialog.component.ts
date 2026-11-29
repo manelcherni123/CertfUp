@@ -79,6 +79,8 @@ const fromBool = (v: boolean | null | undefined) => (v === true ? 'true' : v ===
             <mat-form-field><mat-label>Prise en charge par une bourse</mat-label><mat-select formControlName="incluse_bourse">
               <mat-option value="">Non renseigné</mat-option><mat-option value="true">Oui</mat-option><mat-option value="false">Non</mat-option></mat-select></mat-form-field>
             <mat-form-field class="span2"><mat-label>Lien officiel</mat-label><input matInput type="url" formControlName="source_url" /></mat-form-field>
+            <mat-form-field class="span2"><mat-label>Guide d'examen officiel (lien)</mat-label><input matInput type="url" formControlName="guide_officiel_url" placeholder="https://learn.microsoft.com/…/study-guide" />
+              <mat-hint>Page ou PDF de l'éditeur : les modules et leurs poids en seront extraits automatiquement.</mat-hint></mat-form-field>
             <mat-form-field class="span2"><mat-label>Page fournisseur</mat-label><input matInput type="url" formControlName="provider_url" /></mat-form-field>
           </div></mat-tab>
         </mat-tab-group>
@@ -139,6 +141,7 @@ export class CertificationEditDialogComponent {
     incluse_frais_tekup: [fromBool(this.c?.incluse_frais_tekup)],
     incluse_bourse: [fromBool(this.c?.incluse_bourse)],
     source_url: [this.c?.source_url ?? ''],
+    guide_officiel_url: [this.c?.guide_officiel_url ?? ''],
     provider_url: [this.c?.provider_url ?? ''],
   });
 
@@ -167,7 +170,7 @@ export class CertificationEditDialogComponent {
       valeur_indicative: v.valeur_indicative === null || v.valeur_indicative === '' ? null : String(v.valeur_indicative),
       devise: text(v.devise), prix_etudiant: v.prix_etudiant === null || v.prix_etudiant === '' ? null : String(v.prix_etudiant),
       incluse_frais_tekup: toBool(v.incluse_frais_tekup), incluse_bourse: toBool(v.incluse_bourse),
-      source_url: text(v.source_url), provider_url: text(v.provider_url),
+      source_url: text(v.source_url), guide_officiel_url: text(v.guide_officiel_url), provider_url: text(v.provider_url),
     };
     this.saving.set(true);
     this.error.set('');

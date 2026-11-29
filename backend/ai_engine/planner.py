@@ -32,7 +32,7 @@ from datetime import date, timedelta
 
 ROUND = 5
 MIN_CHUNK = 15
-REVISION_RATIO = 0.10
+REVISION_RATIO = 0.12  # 10–15 % réservés révision + examen blanc
 HORIZON_DAYS = 730
 DEFAULT_SESSION = 90
 
@@ -67,6 +67,7 @@ class ModuleInput:
     poids_examen: str | None
     duree_minutes: int | None
     chapitres: list
+    poids_pourcent: float | None = None
 
 
 @dataclass
@@ -126,6 +127,16 @@ def parse_weight(text):
     return sum(numbers[:2]) / len(numbers[:2])
 
 
+def _bare_title(title):
+    """Retire un préfixe « Étudier / Réviser » déjà présent dans d'anciennes données."""
+    clean = re.sub(r"^(étudier|etudier|réviser|reviser)\s*[:\-–—]?\s*", "", title or "", flags=re.I)
+    return clean.strip() or (title or "")
+
+
+def _study_title(title):
+    return f"Étudier : {_bare_title(title)}"
+
+
 def _round(minutes):
     return max(ROUND, int(ROUND * round(minutes / ROUND)))
 
@@ -161,7 +172,13 @@ def build_units(modules, volume_minutes=None, exams=(), revision_ratio=REVISION_
         source = "volume"
         exam_minutes = sum(e.duree_minutes for e in exams)
         available = max(volume_minutes - exam_minutes, len(modules) * MIN_CHUNK)
-        weights = [parse_weight(m.poids_examen) for m in modules]
+        # Préférence au poids numérique (poids_pourcent) issu de l'extraction officielle.
+        weights = []
+        for m in modules:
+            w = getattr(m, "poids_pourcent", None)
+            if w is None:
+                w = parse_weight(m.poids_examen)
+            weights.append(w)
         if any(w is None for w in weights):
             weights = [1.0] * len(modules)
         total_weight = sum(weights)
@@ -220,7 +237,7 @@ def _module_units(module, study, revision_ratio, scale=1.0, revision_minutes=Non
     if revision_ratio > 0:
         units.append(WorkUnit(
             cle=f"revision:{module.id}", type_tache="revision",
-            titre=f"Réviser le module : {module.titre}",
+            titre=f"Réviser le module : {_bare_title(module.titre)}",
             description="Relire les notes du module et refaire les points difficiles.",
             minutes=_round(revision_minutes), module_id=module.id, module_titre=module.titre,
         ))

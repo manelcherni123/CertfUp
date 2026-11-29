@@ -318,3 +318,37 @@ Le rapport annonce **46 points** pour le Sprint 2 ; la somme des estimations ind
 * La police d'icônes Material Symbols (5 Mo) est chargée une fois puis mise en cache.
 * SQLite convient au développement, pas à un usage concurrent en production ; remplacer `DJANGO_SECRET_KEY`, passer `DJANGO_DEBUG=False`, restreindre `ALLOWED_HOSTS`/CORS.
 * Pas de tests unitaires Angular (la couverture UI est assurée par le test E2E Playwright).
+
+## Modules du planning : extraction depuis le guide officiel
+
+Les modules (et leurs poids) du planning viennent du **guide d'examen officiel dont l'administrateur fournit le lien**.
+
+1. Admin → *Certifications* → **Modifier** → champ **« Guide d'examen officiel (lien) »** (page HTML ou PDF de l'éditeur ;
+   n'importe quel site public, les adresses internes sont refusées).
+2. Admin → *Certifications* → **Programme** → bouton **« Extraire depuis le guide officiel »**.
+   Les modules sont créés avec leur poids et leurs chapitres, marqués « Officiel ». En cas d'échec, rien n'est modifié et
+   la raison est affichée. Un programme saisi à la main n'est remplacé qu'après confirmation.
+3. À la génération d'un planning, si la certification n'a qu'un plan générique/estimé, l'extraction est tentée
+   automatiquement (au plus toutes les 6 h par certification).
+
+Deux méthodes, la seconde sans clé API :
+
+* **IA** (si `OPENAI_API_KEY` est définie) : extraction structurée, contrôlée par le code (titres retrouvés dans la page,
+  somme des poids ≈ 100 %).
+* **Lecture directe de la page** : repère les titres de domaine suivis d'un pourcentage
+  (« Describe cloud concepts (25–30%) », « Domain 1: … 24% », tableaux « 1.0 … 20% »).
+
+Variables optionnelles dans le `.env` **à la racine du dépôt** (voir `.env.example`) :
+`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_TIMEOUT`. La lecture des PDF utilise `pypdf`
+(`pip install -r backend/requirements.txt`).
+
+```bash
+cd backend
+python manage.py refresh_exam_plans --code AZ-900 --force            # même extraction, en ligne de commande
+python manage.py refresh_exam_plans --code AZ-900 --force --remplacer  # remplace aussi un programme saisi à la main
+python manage.py seed_exam_questions                                  # complète les examens blancs de démonstration
+```
+
+> Si vous aviez déjà appliqué les anciens correctifs `certfup_*.patch`, supprimez votre base locale
+> (`backend/db.sqlite3`) puis relancez `python manage.py migrate` : la migration en doublon
+> `catalog/0004_plan_extraction_fields` et la fusion `0005_merge_*` ont été retirées.
