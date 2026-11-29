@@ -46,6 +46,20 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
         raise LLMNotConfigured(
             "OPENAI_API_KEY non définie. Ajoutez-la dans .env pour activer l'extraction IA."
         )
+    def _post(payload: dict) -> dict:
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            f"{cfg['base_url']}/chat/completions",
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {cfg['api_key']}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=cfg["timeout"]) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
     payload = {
         "model": cfg["model"],
         "temperature": temperature,
@@ -56,23 +70,23 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
         ],
         "response_format": {"type": "json_object"},
     }
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        f"{cfg['base_url']}/chat/completions",
-        data=data,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {cfg['api_key']}",
-        },
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=cfg["timeout"]) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        body = _post(payload)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:500]
-        logger.error("LLM HTTP %s: %s", exc.code, detail)
-        raise LLMError(f"API LLM HTTP {exc.code}: {detail}") from exc
+        # Certains fournisseurs (ou modèles) refusent response_format → 2e essai sans
+        if exc.code in (400, 422) and "response_format" in payload:
+            logger.warning("LLM refuse response_format (%s), nouvel essai sans : %s", exc.code, detail[:200])
+            payload.pop("response_format", None)
+            try:
+                body = _post(payload)
+            except urllib.error.HTTPError as exc2:
+                detail2 = exc2.read().decode("utf-8", errors="replace")[:500]
+                logger.error("LLM HTTP %s: %s", exc2.code, detail2)
+                raise LLMError(f"API LLM HTTP {exc2.code}: {detail2}") from exc2
+        else:
+            logger.error("LLM HTTP %s: %s", exc.code, detail)
+            raise LLMError(f"API LLM HTTP {exc.code}: {detail}") from exc
     except urllib.error.URLError as exc:
         raise LLMError(f"Réseau LLM: {exc}") from exc
 

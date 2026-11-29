@@ -108,6 +108,54 @@ def is_allowed_url(url: str | None) -> bool:
         return False
 
 
+def normalize_url(url: str | None) -> str | None:
+    """Nettoie les URL mal collées (doublons de schéma, espaces, fragments inutiles)."""
+    if not url:
+        return None
+    u = (url or "").strip()
+    # Cas fréquent : https://host/https://host/...
+    m = re.match(r"^(https?://[^\s]+?)(https?://.+)$", u, re.I)
+    if m:
+        u = m.group(2)
+    # Schéma répété sans slash : https:https://...
+    u = re.sub(r"^(https?:)+(?=https?://)", "", u, flags=re.I)
+    u = u.strip()
+    return u if is_allowed_url(u) else None
+
+
+_SYLLABUS_HREF_RE = re.compile(
+    r"""href=["']([^"']*(?:syllabus|exam[-_]?outline|exam[-_]?content|"""
+    r"""blueprint|skills[-_]?measured|exam[-_]?guide)[^"']*)["']""",
+    re.I,
+)
+_SYLLABUS_TEXT_RE = re.compile(
+    r"""href=["']([^"']+)["'][^>]*>[^<]{0,120}(?:syllabus|exam\s*outline|"""
+    r"""content\s*outline|skills\s*measured|exam\s*guide)""",
+    re.I,
+)
+
+
+def discover_syllabus_urls(page_url: str, raw_html: str, limit: int = 5) -> list[str]:
+    """Depuis une page d'accueil de certif, trouve les liens vers le syllabus / outline."""
+    from urllib.parse import urljoin
+
+    found: list[str] = []
+    seen: set[str] = set()
+    for pattern in (_SYLLABUS_HREF_RE, _SYLLABUS_TEXT_RE):
+        for m in pattern.finditer(raw_html or ""):
+            href = (m.group(1) or "").strip()
+            if not href or href.startswith(("#", "javascript:", "mailto:")):
+                continue
+            abs_url = normalize_url(urljoin(page_url, href))
+            if not abs_url or abs_url in seen or abs_url.rstrip("/") == page_url.rstrip("/"):
+                continue
+            seen.add(abs_url)
+            found.append(abs_url)
+            if len(found) >= limit:
+                return found
+    return found
+
+
 def check_public_url(url: str) -> None:
     """Refuse localhost / réseaux privés (protection SSRF) — l'URL vient d'un formulaire."""
     if not is_allowed_url(url):
@@ -282,11 +330,28 @@ _HEAD_PATTERNS = [
     re.compile(rf"^(?P<t>[^()]{{4,160}}?)\s*[(\[]\s*{_PCT}\s*(?:of\s+(?:the\s+)?(?:exam|scored\s+content))?\s*[)\]]\s*:?$", re.I),
     # AWS : « Domain 1: Cloud Concepts 24% of scored content »
     re.compile(rf"^Domain\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}(?:\s*of\s+scored\s+content)?$", re.I),
+    # « Section 01: Computer Programming … 17% » (same line)
+    re.compile(
+        rf"^(?:Section|Bloc|Module|Partie|Domain)\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}$",
+        re.I,
+    ),
     # Tableaux : « 1.0 Network Fundamentals 20% »
     re.compile(rf"^(?:\d+(?:\.\d+)*\s*[.)]?\s+)?(?P<t>[A-Za-zÀ-ÿ][^%]{{4,160}}?)\s*[:\-–—]?\s+{_PCT}$", re.I),
 ]
+# Ligne isolée « 17% » / « 17 % » (poids sur sa propre ligne, titre juste au-dessus)
+_WEIGHT_ONLY_RE = re.compile(rf"^{_PCT}$", re.I)
+_SECTION_LABEL_RE = re.compile(
+    r"^(?:Section|Bloc|Module|Partie|Domain)\s*0*(\d+)\s*[:.\-–—]?\s*(.*)$", re.I
+)
+_SKIP_TITLE_RE = re.compile(
+    r"^(?:section|weight|questions?|total|exam|name|passing|pass mark|"
+    r"score|réussite|objective|skill|task)\b",
+    re.I,
+)
 _NOT_A_DOMAIN = re.compile(
-    r"passing|pass mark|score|réussite|discount|réduction|reduction|complete|achèvement", re.I
+    r"passing|pass\s*mark|pass\s*the|score|réussite|discount|réduction|reduction|"
+    r"complete|achèvement|duration|min\b|minutes?|validity|questions?\b",
+    re.I,
 )
 _TASK_RE = re.compile(r"^(?:task statement|objective|skill|objectif)\s*\d+(?:\.\d+)*\s*[:.\-–—]?\s*(.+)$", re.I)
 _VERSION_RE = re.compile(
@@ -305,29 +370,122 @@ def _parse_weight(m) -> float | None:
 
 
 def extract_heuristic(text: str) -> ExtractedPlan:
-    """Lit les domaines et leur poids directement dans le texte du guide, sans IA."""
+    """Lit les domaines et leur poids directement dans le texte du guide, sans IA.
+
+    Gère aussi les formats multi-lignes (ex. Python Institute) :
+        Section 01
+        Computer Programming and Python Fundamentals
+        17%
+    """
     lines = [ln.strip() for ln in text.splitlines()]
     heads, seen = [], set()
+
+    def _add(i: int, titre: str, weight: float | None) -> None:
+        if weight is None:
+            return
+        titre = _clean_title(titre.strip(" :-–—\u00a0"))
+        key = titre.lower()
+        if (
+            weight
+            and len(titre) >= 4
+            and not _NOT_A_DOMAIN.search(titre)
+            and not _SKIP_TITLE_RE.search(titre)
+            and key not in seen
+        ):
+            seen.add(key)
+            heads.append((i, titre, weight))
+
     for i, ln in enumerate(lines):
         if not ln or len(ln) > 200 or ln.startswith(("- ", "• ", "* ")):
             continue
+        matched = False
         for pat in _HEAD_PATTERNS:
             m = pat.match(ln)
             if not m:
                 continue
-            titre = _clean_title(m.group("t").strip(" :-–—\u00a0"))
-            weight = _parse_weight(m)
-            key = titre.lower()
-            if weight and len(titre) >= 4 and not _NOT_A_DOMAIN.search(titre) and key not in seen:
-                seen.add(key)
-                heads.append((i, titre, weight))
+            _add(i, m.group("t"), _parse_weight(m))
+            matched = True
             break
+        if matched:
+            continue
+
+        # Poids seul sur la ligne → titre = lignes précédentes (table / Section XX)
+        wm = _WEIGHT_ONLY_RE.match(ln)
+        if not wm:
+            continue
+        weight = _parse_weight(wm)
+        # 100 % = total, pas un domaine
+        if weight is None or weight >= 99.5:
+            continue
+        candidates = []
+        for back in range(1, 5):
+            if i - back < 0:
+                break
+            prev = lines[i - back].strip()
+            if not prev or prev.startswith(("- ", "• ", "* ")):
+                continue
+            if _WEIGHT_ONLY_RE.match(prev):
+                continue
+            # Compteurs de questions (« 6 », « 35 »)
+            if re.fullmatch(r"\d{1,3}", prev):
+                continue
+            if _SKIP_TITLE_RE.match(prev):
+                continue
+            sm = _SECTION_LABEL_RE.match(prev)
+            if sm:
+                rest = (sm.group(2) or "").strip()
+                if rest:
+                    candidates.append(rest)
+                continue
+            candidates.append(prev)
+        titre = ""
+        for c in candidates:
+            if len(c) >= 4 and not re.fullmatch(r"[\d\s.%]+", c):
+                titre = c
+                break
+        # Écarter scores de passage / durées collés à un % isolé
+        if titre and _NOT_A_DOMAIN.search(titre):
+            titre = ""
+        if titre:
+            _add(i, titre, weight)
+
     if len(heads) < 2:
         raise PlanExtractionError(
             "Aucun domaine avec pourcentage détecté dans la page.", "heuristique_vide")
+    total = sum(w for _, _, w in heads)
+    # Si la somme dépasse 100 (doublons table/détail ou score de passage),
+    # on garde le sous-ensemble de domaines dont la somme est la plus proche de 100.
+    if not 85 <= total <= 115 and len(heads) >= 2:
+        best = None
+        best_diff = 1e9
+        n = len(heads)
+        # Limite pour éviter une explosion combinatoire
+        if n <= 12:
+            for mask in range(1, 1 << n):
+                subset = [heads[i] for i in range(n) if mask & (1 << i)]
+                if not (2 <= len(subset) <= 12):
+                    continue
+                s = sum(w for _, _, w in subset)
+                diff = abs(s - 100)
+                if diff < best_diff or (diff == best_diff and best and len(subset) > len(best)):
+                    best_diff = diff
+                    best = subset
+        else:
+            # Trop d'entrées : garder les titres uniques dans l'ordre d'apparition
+            uniq, seen_u = [], set()
+            for item in heads:
+                key = item[1].lower()
+                if key in seen_u:
+                    continue
+                seen_u.add(key)
+                uniq.append(item)
+            best = uniq
+            best_diff = abs(sum(w for _, _, w in best) - 100)
+        if best is not None and best_diff <= 15:
+            heads = best
+            total = sum(w for _, _, w in heads)
     if len(heads) > 12:
         raise PlanExtractionError(f"Trop de domaines détectés ({len(heads)}).", "nb_modules_invalide")
-    total = sum(w for _, _, w in heads)
     if not 85 <= total <= 115:
         raise PlanExtractionError(
             f"Somme des poids détectés = {total:.1f} (attendu ≈ 100).", "somme_poids")
@@ -355,22 +513,31 @@ def extract_heuristic(text: str) -> ExtractedPlan:
 
 
 def extract_from_text(text: str, source_url: str | None = None) -> ExtractedPlan:
-    """IA si disponible, sinon (ou si l'IA échoue / invente) lecture directe de la page."""
+    """Lecture directe d'abord (gratuit, déterministe), puis IA si besoin."""
     if not text or len(text.strip()) < 80:
         raise PlanExtractionError("Texte du guide trop court.", "texte_insuffisant")
+
+    heur_exc: PlanExtractionError | None = None
+    try:
+        plan = extract_heuristic(text)
+        plan.source_url = source_url
+        return plan
+    except PlanExtractionError as exc:
+        heur_exc = exc
+
     try:
         plan = validate_plan(call_llm_extract(text), source_text=text)
         plan.methode = "llm"
+        plan.source_url = source_url
+        return plan
     except PlanExtractionError as llm_exc:
-        try:
-            plan = extract_heuristic(text)
-        except PlanExtractionError as heur_exc:
-            raise PlanExtractionError(
-                f"{llm_exc.message} Lecture directe de la page : {heur_exc.message}",
-                llm_exc.code,
-            ) from heur_exc
-    plan.source_url = source_url
-    return plan
+        msg_h = heur_exc.message if heur_exc else "non tentée"
+        raise PlanExtractionError(
+            f"Lecture directe de la page : {msg_h} | IA : {llm_exc.message}",
+            llm_exc.code if llm_exc.code != "llm_non_configure" else (
+                heur_exc.code if heur_exc else llm_exc.code
+            ),
+        ) from llm_exc
 
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -411,6 +578,7 @@ def _pdf_to_text(raw: bytes) -> str:
 
 
 def fetch_guide_text(url: str) -> str:
+    url = normalize_url(url) or url
     check_public_url(url)
     opener = urllib.request.build_opener(_SafeRedirect)
     req = urllib.request.Request(url, headers={
@@ -502,7 +670,11 @@ def apply_plan_to_certification(certification, plan: ExtractedPlan) -> dict:
         module, was_created = ModuleFormation.objects.get_or_create(
             certification=certification,
             titre=titre,
-            defaults={"ordre": index, "source": source_label},
+            defaults={
+                "ordre": index,
+                "source": source_label,
+                "niveau_confiance": plan.confiance or "estimee",
+            },
         )
         created_m += int(was_created)
         module.ordre = index
@@ -571,20 +743,72 @@ def candidate_urls(certification) -> list:
         certification.source_url,
         certification.provider_url,
     ):
-        if url and is_allowed_url(url) and url not in urls:
+        url = normalize_url(url)
+        if url and url not in urls:
             urls.append(url)
     return urls
 
 
 def extract_official_plan(certification, urls=None):
-    """Essaie chaque lien ; retourne (plan | None, liste d'erreurs lisibles)."""
+    """Essaie chaque lien ; si la page d'accueil n'a pas de poids, suit les liens syllabus."""
     errors = []
-    for url in urls or candidate_urls(certification):
+    tried: set[str] = set()
+    queue: list[str] = list(urls or candidate_urls(certification))
+    # Normaliser la file d'attente
+    queue = [u for u in (normalize_url(x) for x in queue) if u]
+
+    while queue:
+        url = queue.pop(0)
+        if not url or url in tried:
+            continue
+        tried.add(url)
         try:
-            return extract_from_text(fetch_guide_text(url), source_url=url), errors
+            # Récupère HTML brut pour éventuellement découvrir des liens syllabus
+            check_public_url(url)
+            opener = urllib.request.build_opener(_SafeRedirect)
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0 (compatible; CertiUp-PlanExtractor/1.0)",
+                "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.5",
+                "Accept-Language": "en,fr;q=0.8",
+            })
+            with opener.open(req, timeout=25) as resp:
+                ctype = (resp.headers.get("Content-Type") or "").lower()
+                is_pdf = "pdf" in ctype or urlparse(url).path.lower().endswith(".pdf")
+                limit = MAX_PDF_BYTES if is_pdf else MAX_HTML_BYTES
+                raw = resp.read(limit + 1)
+                charset = resp.headers.get_content_charset()
+            if len(raw) > limit:
+                raise PlanExtractionError("Page trop volumineuse.", "page_trop_grande")
+            if is_pdf or raw[:5] == b"%PDF-":
+                text = _pdf_to_text(raw)
+                return extract_from_text(text, source_url=url), errors
+            try:
+                html_text = raw.decode(charset or "utf-8", errors="replace")
+            except LookupError:
+                html_text = raw.decode("utf-8", errors="replace")
+            text = html_to_text(html_text)
+            try:
+                return extract_from_text(text, source_url=url), errors
+            except PlanExtractionError as extract_exc:
+                # Page d'accueil sans domaines → enfiler les liens syllabus découverts
+                extra = discover_syllabus_urls(url, html_text)
+                for extra_url in extra:
+                    if extra_url not in tried and extra_url not in queue:
+                        queue.append(extra_url)
+                errors.append(f"{url} → {extract_exc.message}")
+                logger.info(
+                    "Extraction %s (%s) : %s", certification.code, extract_exc.code, extract_exc.message
+                )
+                continue
         except PlanExtractionError as exc:
             errors.append(f"{url} → {exc.message}")
             logger.info("Extraction %s (%s) : %s", certification.code, exc.code, exc.message)
+        except urllib.error.HTTPError as exc:
+            errors.append(f"{url} → Le site a répondu HTTP {exc.code}.")
+            logger.info("Extraction %s (http_error) : HTTP %s", certification.code, exc.code)
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            errors.append(f"{url} → Site inaccessible : {exc}")
+            logger.info("Extraction %s (reseau) : %s", certification.code, exc)
         except Exception as exc:
             errors.append(f"{url} → {exc}")
             logger.exception("fetch/extract %s", certification.code)

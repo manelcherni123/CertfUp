@@ -126,6 +126,8 @@ class CertificationViewSet(viewsets.ModelViewSet):
     def extraire_programme(self, request, pk=None):
         """Admin : extrait modules + poids depuis le guide officiel dont il a fourni le lien."""
         from .plan_extractor import candidate_urls, ensure_plan_for_certification
+        import logging
+        log = logging.getLogger(__name__)
 
         certification = self.get_object()
         if not candidate_urls(certification):
@@ -133,8 +135,16 @@ class CertificationViewSet(viewsets.ModelViewSet):
                 {"detail": "Renseignez d'abord le lien du guide officiel dans la fiche.",
                  "code": "lien_absent"}, status=status.HTTP_400_BAD_REQUEST)
         remplacer = bool(request.data.get("remplacer"))
-        report = ensure_plan_for_certification(
-            certification, force=True, allow_fallback=False, remplacer=remplacer)
+        try:
+            report = ensure_plan_for_certification(
+                certification, force=True, allow_fallback=False, remplacer=remplacer)
+        except Exception as exc:
+            log.exception("extraire_programme cert=%s", getattr(certification, "pk", None))
+            return Response(
+                {"detail": f"Erreur interne pendant l'extraction : {exc}",
+                 "code": "erreur_interne", "errors": [str(exc)]},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         if report["status"] == "programme_existant":
             return Response(
                 {"detail": "Un programme saisi ou importé existe déjà. Confirmez son remplacement.",
