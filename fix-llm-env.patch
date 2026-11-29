@@ -1,0 +1,65 @@
+diff --git a/.env.example b/.env.example
+index a1805f8..9800f6b 100644
+--- a/.env.example
++++ b/.env.example
+@@ -17,7 +17,12 @@ SEED_STUDENT_PASSWORD=Etudiant12345!
+ 
+ # ===== IA générative (optionnel : extraction du guide officiel + messages de planning) =====
+ # Sans clé, l'application fonctionne : le plan est alors construit sans IA (fallback compétences).
++# --- OpenAI (défaut) ---
+ OPENAI_API_KEY=
+ OPENAI_BASE_URL=https://api.openai.com/v1
+ OPENAI_MODEL=gpt-4o-mini
+ OPENAI_TIMEOUT=60
++# --- Exemple Groq (gratuit) : remplacer les 3 lignes ci-dessus par ---
++# OPENAI_API_KEY=gsk_votre_cle_groq
++# OPENAI_BASE_URL=https://api.groq.com/openai/v1
++# OPENAI_MODEL=llama-3.3-70b-versatile
+diff --git a/backend/ai_engine/llm.py b/backend/ai_engine/llm.py
+index 28499ff..43386ba 100644
+--- a/backend/ai_engine/llm.py
++++ b/backend/ai_engine/llm.py
+@@ -83,12 +83,12 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
+             except urllib.error.HTTPError as exc2:
+                 detail2 = exc2.read().decode("utf-8", errors="replace")[:500]
+                 logger.error("LLM HTTP %s: %s", exc2.code, detail2)
+-                raise LLMError(f"API LLM HTTP {exc2.code}: {detail2}") from exc2
++                raise LLMError(f"API LLM HTTP {exc2.code} [{cfg['base_url']} | {cfg['model']}]: {detail2}") from exc2
+         else:
+             logger.error("LLM HTTP %s: %s", exc.code, detail)
+-            raise LLMError(f"API LLM HTTP {exc.code}: {detail}") from exc
++            raise LLMError(f"API LLM HTTP {exc.code} [{cfg['base_url']} | {cfg['model']}]: {detail}") from exc
+     except urllib.error.URLError as exc:
+-        raise LLMError(f"Réseau LLM: {exc}") from exc
++        raise LLMError(f"Réseau LLM [{cfg['base_url']}]: {exc}") from exc
+ 
+     try:
+         content = body["choices"][0]["message"]["content"]
+diff --git a/backend/config/settings.py b/backend/config/settings.py
+index f18e65a..08c7cbb 100644
+--- a/backend/config/settings.py
++++ b/backend/config/settings.py
+@@ -12,7 +12,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
+ 
+ env = environ.Env()
+ # .env lives at the repository root (one level above the backend package).
+-environ.Env.read_env(BASE_DIR.parent / ".env")
++# overwrite=True : les valeurs du .env priment sur d'éventuelles variables système
++# (ex. une ancienne OPENAI_API_KEY / OPENAI_BASE_URL définie dans le terminal ou l'OS).
++environ.Env.read_env(BASE_DIR.parent / ".env", overwrite=True)
+ 
+ SECRET_KEY = env(
+     "DJANGO_SECRET_KEY",
+diff --git a/backend/debug_extract.py b/backend/debug_extract.py
+index 0f62954..a7e06dc 100644
+--- a/backend/debug_extract.py
++++ b/backend/debug_extract.py
+@@ -22,7 +22,7 @@ try:
+             if not line or line.startswith("#") or "=" not in line:
+                 continue
+             k, v = line.split("=", 1)
+-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
++            os.environ[k.strip()] = v.strip().strip('"').strip("'")
+ except Exception as e:
+     print("warn .env:", e)
+ 

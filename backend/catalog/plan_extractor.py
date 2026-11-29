@@ -47,9 +47,9 @@ SYSTEM_EXTRACT = (
     "Tu réponds uniquement en JSON valide."
 )
 
-PROMPT_EXTRACTION = """Voici le texte du guide d'examen officiel d'une certification.
+PROMPT_EXTRACTION = """Voici le texte d'un guide d'examen ou d'une page d'objectifs de certification.
 
-Extrais les domaines de l'examen avec leur pourcentage et leurs sous-sujets.
+Extrais les domaines / groupes d'objectifs / skills areas avec leurs sous-sujets.
 Réponds uniquement en JSON :
 {
   "version": "...",
@@ -61,12 +61,16 @@ Réponds uniquement en JSON :
     }
   ]
 }
-Règles :
-- N'invente rien. Si un pourcentage n'est pas écrit, mets null.
-- Les titres doivent provenir du texte fourni (domaines / task domains / skills).
-- Entre 2 et 12 modules.
-- Chaque module a au moins un chapitre (sous-sujet / skill / objective).
+Règles STRICTES :
+- N'invente RIEN. Titres et chapitres doivent provenir du texte fourni.
+- Si un pourcentage / poids est écrit, mets-le dans "poids" (nombre). Sinon mets null.
+- Entre 2 et 12 modules (domaines, sections, skill groups, task domains).
+- Chaque module a au moins un chapitre (sous-sujet, objective, skill, bullet).
+- Formats couverts : Microsoft, AWS, Azure, Google, CompTIA, Cisco, Red Hat,
+  Linux Foundation, PMI, Scrum, Python Institute, etc.
 - Ne préfixe jamais un titre par « Étudier » ou « Réviser ».
+- Si le texte liste seulement des objectifs sans %, crée quand même les modules
+  à partir des sections / titres de groupes.
 """
 
 
@@ -125,12 +129,12 @@ def normalize_url(url: str | None) -> str | None:
 
 _SYLLABUS_HREF_RE = re.compile(
     r"""href=["']([^"']*(?:syllabus|exam[-_]?outline|exam[-_]?content|"""
-    r"""blueprint|skills[-_]?measured|exam[-_]?guide)[^"']*)["']""",
+    r"""blueprint|skills[-_]?measured|exam[-_]?guide|exam[-_]?objectives|study[-_]?guide|certification[-_]?guide|objectives)[^"']*)["']""",
     re.I,
 )
 _SYLLABUS_TEXT_RE = re.compile(
     r"""href=["']([^"']+)["'][^>]*>[^<]{0,120}(?:syllabus|exam\s*outline|"""
-    r"""content\s*outline|skills\s*measured|exam\s*guide)""",
+    r"""content\s*outline|skills\s*measured|exam\s*guide|exam\s*objectives|study\s*guide|objectives|blueprint)""",
     re.I,
 )
 
@@ -220,7 +224,7 @@ def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
         modules.append(ExtractedModule(titre=titre[:200], poids=poids, chapitres=chapitres))
         if poids is not None:
             weights.append(poids)
-    if weights:
+    if weights and len(weights) == len(modules):
         total = sum(weights)
         if abs(total - 100) > 1.5:
             raise PlanExtractionError(
@@ -230,6 +234,12 @@ def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
             for mod in modules:
                 if mod.poids is not None:
                     mod.poids = round(mod.poids * 100 / total, 2)
+    else:
+        # Poids absents ou incomplets → répartition égale (guides sans %)
+        n = len(modules)
+        equal = round(100.0 / n, 2)
+        for i, mod in enumerate(modules):
+            mod.poids = round(100.0 - equal * (n - 1), 2) if i == n - 1 else equal
     version = (data.get("version") or "").strip() or None
     return ExtractedPlan(
         version=version, modules=modules, confiance="officielle",
@@ -326,17 +336,21 @@ def call_llm_extract(text: str) -> dict:
 
 _PCT = r"(?P<a>\d{1,3}(?:[.,]\d+)?)\s*(?:[–—-]|à|to)?\s*(?P<b>\d{1,3}(?:[.,]\d+)?)?\s*%"
 _HEAD_PATTERNS = [
-    # Microsoft : « Describe cloud concepts (25–30%) »
+    # Microsoft / Azure / Google : « Describe cloud concepts (25–30%) »
     re.compile(rf"^(?P<t>[^()]{{4,160}}?)\s*[(\[]\s*{_PCT}\s*(?:of\s+(?:the\s+)?(?:exam|scored\s+content))?\s*[)\]]\s*:?$", re.I),
-    # AWS : « Domain 1: Cloud Concepts 24% of scored content »
+    # AWS / Cisco : « Domain 1: Cloud Concepts 24% of scored content »
     re.compile(rf"^Domain\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}(?:\s*of\s+scored\s+content)?$", re.I),
-    # « Section 01: Computer Programming … 17% » (same line)
+    # CompTIA / tables : « 1.0 Network Fundamentals 20% »
+    re.compile(rf"^(?:\d+(?:\.\d+)*\s*[.)]?\s+)?(?P<t>[A-Za-zÀ-ÿ][^%]{{4,160}}?)\s*[:\-–—]?\s+{_PCT}$", re.I),
+    # « Section 01: … 17% »
     re.compile(
-        rf"^(?:Section|Bloc|Module|Partie|Domain)\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}$",
+        rf"^(?:Section|Bloc|Module|Partie|Domain|Topic|Area)\s*\d+\s*[:.\-–—]?\s*(?P<t>.{{4,160}}?)\s*[:\-–—]?\s*{_PCT}$",
         re.I,
     ),
-    # Tableaux : « 1.0 Network Fundamentals 20% »
-    re.compile(rf"^(?:\d+(?:\.\d+)*\s*[.)]?\s+)?(?P<t>[A-Za-zÀ-ÿ][^%]{{4,160}}?)\s*[:\-–—]?\s+{_PCT}$", re.I),
+    # « Security 15% »
+    re.compile(rf"^(?P<t>[A-Za-zÀ-ÿ][^%()]{{3,80}}?)\s+{_PCT}\s*$", re.I),
+    # Tableau : « | Cloud Concepts | 24% | »
+    re.compile(rf"^\|?\s*(?:Domain\s*\d+\s*[:.\-–—]?)?\s*(?P<t>[A-Za-zÀ-ÿ][^|%]{{4,100}}?)\s*\|?\s*{_PCT}\s*\|?\s*$", re.I),
 ]
 # Ligne isolée « 17% » / « 17 % » (poids sur sa propre ligne, titre juste au-dessus)
 _WEIGHT_ONLY_RE = re.compile(rf"^{_PCT}$", re.I)
@@ -512,8 +526,122 @@ def extract_heuristic(text: str) -> ExtractedPlan:
     )
 
 
+
+# --- Heuristique sans pourcentage (tous éditeurs) ---------------------------
+_RH_SECTION_SKIP = re.compile(
+    r"^(?:overview|exam description|study points(?: for the exam)?|"
+    r"prerequisites?|audience|what you(?:'ll| will)? learn|course outline|"
+    r"about (?:this|the) exam|duration|pricing|schedule|related|"
+    r"red hat certified|rhcsa|rhce|exam objectives?|objectives?|"
+    r"skills measured|skills required|table of contents|get started|"
+    r"share this|subscribe|cookie|privacy|sign in|log in|register|"
+    r"find a training|prepare for|resources|faq|next steps)\b",
+    re.I,
+)
+_RH_SECTION_MIN_BULLETS = 2
+_RH_SECTION_MAX_BULLETS = 25
+_RH_TITLE_MAX_LEN = 120
+
+
+def extract_unweighted_sections(text: str) -> ExtractedPlan:
+    """Groupes d'objectifs sans poids % (RHCSA, LF, certains Cisco/Google…).
+
+    Un module = un titre suivi d'au moins 2 puces. Poids égaux, confiance estimee.
+    """
+    lines = [ln.strip() for ln in text.splitlines()]
+    is_bullet = []
+    for ln in lines:
+        if ln.startswith(("- ", "• ", "* ", "– ", "— ")):
+            is_bullet.append(True)
+        elif re.match(r"^[•\-\*]\s+\S", ln):
+            is_bullet.append(True)
+        else:
+            is_bullet.append(bool(re.match(r"^\d{1,2}[.)]\s+\S.{3,}", ln)))
+
+    sections: list[tuple[int, str]] = []
+    for i, ln in enumerate(lines):
+        if not ln or is_bullet[i] or len(ln) > _RH_TITLE_MAX_LEN:
+            continue
+        if ln.endswith(":") and len(ln) > 5:
+            ln = ln[:-1].strip()
+        if "%" in ln or "http" in ln.lower() or ln.count(" ") > 14:
+            continue
+        if _RH_SECTION_SKIP.search(ln) or _SKIP_TITLE_RE.search(ln) or _NOT_A_DOMAIN.search(ln):
+            continue
+        if ln.endswith((".", "!", "?")) and len(ln) > 60:
+            continue
+        bullets = 0
+        for j in range(i + 1, min(len(lines), i + 1 + _RH_SECTION_MAX_BULLETS + 5)):
+            if is_bullet[j]:
+                bullets += 1
+            elif lines[j] and not is_bullet[j]:
+                break
+        if bullets >= _RH_SECTION_MIN_BULLETS:
+            titre = _clean_title(ln)
+            if len(titre) >= 8:
+                sections.append((i, titre))
+
+    uniq, seen = [], set()
+    for idx, titre in sections:
+        key = re.sub(r"\s+", " ", titre.lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append((idx, titre))
+    sections = uniq
+
+    if not (2 <= len(sections) <= 12):
+        raise PlanExtractionError(
+            f"Aucun groupe d'objectifs sans pourcentage "
+            f"({len(sections)} section(s) candidate(s)).",
+            "heuristique_sections_vide",
+        )
+
+    modules = []
+    n = len(sections)
+    poids = round(100.0 / n, 2)
+    poids_last = round(100.0 - poids * (n - 1), 2)
+
+    for k, (idx, titre) in enumerate(sections):
+        end = sections[k + 1][0] if k + 1 < n else min(len(lines), idx + 40)
+        chapters, seen_c = [], set()
+        for ln in lines[idx + 1:end]:
+            if not ln:
+                continue
+            if ln.startswith(("- ", "• ", "* ", "– ", "— ")):
+                raw = ln[2:].strip()
+            elif re.match(r"^[•\-\*]\s+", ln):
+                raw = re.sub(r"^[•\-\*]\s+", "", ln).strip()
+            else:
+                mnum = re.match(r"^\d{1,2}[.)]\s+(.+)$", ln)
+                if mnum:
+                    raw = mnum.group(1).strip()
+                else:
+                    continue
+            c = raw.strip(" ;.,")
+            if 4 <= len(c) <= 220 and c.lower() not in seen_c and len(chapters) < 15:
+                seen_c.add(c.lower())
+                chapters.append(ExtractedChapter(titre=_clean_title(c)))
+        w = poids_last if k == n - 1 else poids
+        modules.append(ExtractedModule(
+            titre=titre[:200],
+            poids=w,
+            chapitres=chapters or [ExtractedChapter(titre=titre[:200])],
+        ))
+
+    vm = _VERSION_RE.search(text)
+    return ExtractedPlan(
+        version=vm.group(1).strip() if vm else None,
+        modules=modules,
+        confiance="estimee",
+        methode="heuristique_sections",
+        raw_text_sample=text[:500],
+    )
+
+
+
 def extract_from_text(text: str, source_url: str | None = None) -> ExtractedPlan:
-    """Lecture directe d'abord (gratuit, déterministe), puis IA si besoin."""
+    """Lecture directe (avec % puis sans %), puis IA si besoin."""
     if not text or len(text.strip()) < 80:
         raise PlanExtractionError("Texte du guide trop court.", "texte_insuffisant")
 
@@ -524,6 +652,20 @@ def extract_from_text(text: str, source_url: str | None = None) -> ExtractedPlan
         return plan
     except PlanExtractionError as exc:
         heur_exc = exc
+
+    # 2e passe : sections d'objectifs sans pourcentage (tous éditeurs)
+    try:
+        plan = extract_unweighted_sections(text)
+        plan.source_url = source_url
+        return plan
+    except PlanExtractionError as exc:
+        if heur_exc is None:
+            heur_exc = exc
+        else:
+            heur_exc = PlanExtractionError(
+                f"{heur_exc.message} Puis : {exc.message}",
+                heur_exc.code,
+            )
 
     try:
         plan = validate_plan(call_llm_extract(text), source_text=text)
@@ -548,12 +690,19 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
 
 def html_to_text(raw_html: str) -> str:
     """HTML -> texte structuré : une ligne par titre / élément de liste / ligne de tableau."""
-    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|form)\b.*?</\1>", " ", raw_html)
-    main = re.search(r"(?is)<main\b.*?</main>", t) or re.search(r"(?is)<article\b.*?</article>", t)
-    if main and len(main.group(0)) > 2000:
+    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|form|header)\b.*?</\1>", " ", raw_html)
+    main = (
+        re.search(r"(?is)<main\b.*?</main>", t)
+        or re.search(r"(?is)<article\b.*?</article>", t)
+        or re.search(r'(?is)<div[^>]+(?:role=["\']main["\']|id=["\']main["\'])[^>]*>.*?</div>', t)
+    )
+    if main and len(main.group(0)) > 1500:
         t = main.group(0)
+    # Titres → lignes dédiées (aide heuristique multi-éditeurs)
+    t = re.sub(r"(?i)<h[1-4]\b[^>]*>", "\n", t)
+    t = re.sub(r"(?i)</h[1-4]>", "\n", t)
     t = re.sub(r"(?i)<li\b[^>]*>", "\n- ", t)
-    t = re.sub(r"(?i)</?(p|div|br|h[1-6]|tr|table|ul|ol|section|dt|dd)\b[^>]*>", "\n", t)
+    t = re.sub(r"(?i)</?(p|div|br|tr|table|ul|ol|section|dt|dd|td|th)\b[^>]*>", "\n", t)
     t = re.sub(r"(?s)<[^>]+>", " ", t)
     t = html_lib.unescape(t).replace("\u00a0", " ")
     lines = (re.sub(r"[ \t]+", " ", ln).strip() for ln in t.splitlines())
@@ -582,7 +731,7 @@ def fetch_guide_text(url: str) -> str:
     check_public_url(url)
     opener = urllib.request.build_opener(_SafeRedirect)
     req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; CertiUp-PlanExtractor/1.0)",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.5",
         "Accept-Language": "en,fr;q=0.8",
     })
@@ -767,7 +916,7 @@ def extract_official_plan(certification, urls=None):
             check_public_url(url)
             opener = urllib.request.build_opener(_SafeRedirect)
             req = urllib.request.Request(url, headers={
-                "User-Agent": "Mozilla/5.0 (compatible; CertiUp-PlanExtractor/1.0)",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                 "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.5",
                 "Accept-Language": "en,fr;q=0.8",
             })

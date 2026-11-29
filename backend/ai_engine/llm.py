@@ -40,6 +40,29 @@ def is_configured() -> bool:
     return bool(_settings()["api_key"])
 
 
+
+def _friendly_http_error(code: int, detail: str, cfg: dict) -> str:
+    """Message lisible pour les erreurs HTTP courantes (403 Cloudflare, 401, etc.)."""
+    base = cfg.get("base_url") or ""
+    model = cfg.get("model") or ""
+    low = (detail or "").lower()
+    if code == 401:
+        return (
+            f"API LLM HTTP 401 (clé refusée) [{base} | {model}]. "
+            "Vérifiez OPENAI_API_KEY dans .env."
+        )
+    if code == 403 or "error code: 1010" in low or "access denied" in low:
+        return (
+            f"API LLM HTTP 403 (accès refusé, souvent Cloudflare/Groq code 1010) "
+            f"[{base} | {model}]. Régénérez la clé API, vérifiez le compte "
+            "ou changez de fournisseur (OPENAI_BASE_URL / OPENAI_MODEL)."
+        )
+    if code == 429:
+        return f"API LLM HTTP 429 (quota / rate-limit) [{base} | {model}]. Réessayez plus tard."
+    return f"API LLM HTTP {code} [{base} | {model}]: {detail}"
+
+
+
 def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: int = 4000) -> dict:
     cfg = _settings()
     if not cfg["api_key"]:
@@ -83,12 +106,12 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
             except urllib.error.HTTPError as exc2:
                 detail2 = exc2.read().decode("utf-8", errors="replace")[:500]
                 logger.error("LLM HTTP %s: %s", exc2.code, detail2)
-                raise LLMError(f"API LLM HTTP {exc2.code}: {detail2}") from exc2
+                raise LLMError(f"API LLM HTTP {exc2.code} [{cfg['base_url']} | {cfg['model']}]: {detail2}") from exc2
         else:
             logger.error("LLM HTTP %s: %s", exc.code, detail)
-            raise LLMError(f"API LLM HTTP {exc.code}: {detail}") from exc
+            raise LLMError(f"API LLM HTTP {exc.code} [{cfg['base_url']} | {cfg['model']}]: {detail}") from exc
     except urllib.error.URLError as exc:
-        raise LLMError(f"Réseau LLM: {exc}") from exc
+        raise LLMError(f"Réseau LLM [{cfg['base_url']}]: {exc}") from exc
 
     try:
         content = body["choices"][0]["message"]["content"]

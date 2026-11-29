@@ -12,7 +12,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
 # .env lives at the repository root (one level above the backend package).
-environ.Env.read_env(BASE_DIR.parent / ".env")
+# overwrite=True : les valeurs du .env priment sur d'éventuelles variables système
+# (ex. une ancienne OPENAI_API_KEY / OPENAI_BASE_URL définie dans le terminal ou l'OS).
+environ.Env.read_env(BASE_DIR.parent / ".env", overwrite=True)
 
 SECRET_KEY = env(
     "DJANGO_SECRET_KEY",
