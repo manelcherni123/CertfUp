@@ -32,7 +32,7 @@ from datetime import date, timedelta
 
 ROUND = 5
 MIN_CHUNK = 15
-REVISION_RATIO = 0.12  # 10–15 % réservés révision + examen blanc (exigence validée)
+REVISION_RATIO = 0.10
 HORIZON_DAYS = 730
 DEFAULT_SESSION = 90
 
@@ -67,7 +67,6 @@ class ModuleInput:
     poids_examen: str | None
     duree_minutes: int | None
     chapitres: list
-    poids_pourcent: float | None = None
 
 
 @dataclass
@@ -162,13 +161,7 @@ def build_units(modules, volume_minutes=None, exams=(), revision_ratio=REVISION_
         source = "volume"
         exam_minutes = sum(e.duree_minutes for e in exams)
         available = max(volume_minutes - exam_minutes, len(modules) * MIN_CHUNK)
-        # Préférence au poids numérique (poids_pourcent) issu de l'extraction officielle.
-        weights = []
-        for m in modules:
-            w = getattr(m, "poids_pourcent", None)
-            if w is None:
-                w = parse_weight(m.poids_examen)
-            weights.append(w)
+        weights = [parse_weight(m.poids_examen) for m in modules]
         if any(w is None for w in weights):
             weights = [1.0] * len(modules)
         total_weight = sum(weights)
@@ -210,13 +203,15 @@ def _module_units(module, study, revision_ratio, scale=1.0, revision_minutes=Non
             if chapter.points:
                 description += " Objectifs : " + " ; ".join(chapter.points) + "."
             units.append(WorkUnit(
-                cle=f"chapitre:{chapter.id}", type_tache="etude", titre=f"Étudier : {chapter.titre}",
+                cle=f"chapitre:{chapter.id}", type_tache="etude",
+                titre=_study_title(chapter.titre),
                 description=description, minutes=minutes, module_id=module.id,
                 chapitre_id=chapter.id, module_titre=module.titre,
             ))
         else:
             units.append(WorkUnit(
-                cle=f"module:{module.id}", type_tache="etude", titre=f"Étudier : {module.titre}",
+                cle=f"module:{module.id}", type_tache="etude",
+                titre=_study_title(module.titre),
                 description=f"Module : {module.titre}.", minutes=minutes, module_id=module.id,
                 module_titre=module.titre,
             ))

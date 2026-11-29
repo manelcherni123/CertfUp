@@ -18,11 +18,6 @@ STATUTS_EDITEUR = [
 # Where a value comes from. Stored per field in Certification.provenance.
 PROVENANCES = ("officiel", "admin", "estimation")
 
-NIVEAUX_CONFIANCE = [
-    ("officielle", "Basée sur le guide officiel de l'éditeur"),
-    ("estimee", "Estimée à partir des compétences / fallback"),
-]
-
 
 class Certification(models.Model):
     # --- Identification --------------------------------------------------
@@ -80,14 +75,12 @@ class Certification(models.Model):
     # --- Visuel & sources -------------------------------------------------------
     image = models.CharField(max_length=500, null=True, blank=True)
     source_url = models.URLField(max_length=500, null=True, blank=True)
-    provider_url = models.URLField(max_length=500, null=True, blank=True)
-    source_catalogue = models.URLField(max_length=500, null=True, blank=True)
-    # Lien collé par l'admin vers le guide d'examen officiel (domaine autorisé).
-    # L'admin ne saisit jamais modules ni poids : uniquement ce lien.
     guide_officiel_url = models.URLField(
         max_length=500, null=True, blank=True,
-        help_text="URL du guide d'examen officiel de l'éditeur (extraction automatique).",
+        help_text="Lien du guide d'examen officiel (domaine éditeur). L'admin colle seulement l'URL.",
     )
+    provider_url = models.URLField(max_length=500, null=True, blank=True)
+    source_catalogue = models.URLField(max_length=500, null=True, blank=True)
     sources_complementaires = models.JSONField(default=list, blank=True)
     note_source = models.TextField(null=True, blank=True)
     statut_verification = models.CharField(
@@ -119,21 +112,19 @@ class ModuleFormation(models.Model):
     description = models.TextField(null=True, blank=True)
     objectifs = models.TextField(null=True, blank=True)
     duree_estimee_minutes = models.PositiveIntegerField(null=True, blank=True)
-    # Texte libre conservé pour compatibilité (ex. « 25–30 % »).
     poids_examen = models.CharField(
         max_length=30, null=True, blank=True, help_text="Pondération officielle, ex. « 25–30 % »."
     )
-    # Poids numérique normalisé (0–100) utilisé par le moteur de planification.
     poids_pourcent = models.DecimalField(
         max_digits=5, decimal_places=2, null=True, blank=True,
-        help_text="Poids numérique du domaine (somme ≈ 100). Rempli par extraction officielle.",
+        help_text="Poids numérique (0–100) extrait du guide, utilisé pour le calcul des durées.",
     )
     ordre = models.PositiveIntegerField(default=1)
     source = models.CharField(max_length=20, default="admin")
     source_url = models.URLField(max_length=500, null=True, blank=True)
-    # Métadonnées d'extraction (exigence : source officielle, transparence).
     niveau_confiance = models.CharField(
-        max_length=20, choices=NIVEAUX_CONFIANCE, default="estimee"
+        max_length=20, null=True, blank=True,
+        help_text="officielle | estimee — provenance du plan de modules.",
     )
     version_guide = models.CharField(max_length=80, null=True, blank=True)
     date_recuperation = models.DateTimeField(null=True, blank=True)
@@ -143,14 +134,6 @@ class ModuleFormation(models.Model):
 
     def __str__(self):
         return f"{self.certification_id} · {self.ordre}. {self.titre}"
-
-    @property
-    def poids_effectif(self):
-        """Poids utilisé par le planificateur (numérique ou parsé)."""
-        if self.poids_pourcent is not None:
-            return float(self.poids_pourcent)
-        from ai_engine.planner import parse_weight
-        return parse_weight(self.poids_examen)
 
 
 class Chapitre(models.Model):

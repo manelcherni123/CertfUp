@@ -117,8 +117,8 @@ class ModuleSerializer(serializers.ModelSerializer):
         model = ModuleFormation
         fields = [
             "id", "certification", "titre", "description", "objectifs",
-            "duree_estimee_minutes", "duree_totale_minutes", "poids_examen", "ordre",
-            "source", "source_url", "chapitres", "ressources",
+            "duree_estimee_minutes", "duree_totale_minutes", "poids_examen", "poids_pourcent", "ordre",
+            "source", "source_url", "guide_officiel_url", "niveau_confiance", "version_guide", "chapitres", "ressources",
         ]
         read_only_fields = ["source"]
         extra_kwargs = {"ordre": {"required": False}}

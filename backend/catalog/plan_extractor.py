@@ -1,4 +1,14 @@
-"""Extraction contrôlée des modules / poids depuis un guide d'examen officiel (LLM actif)."""
+"""Extraction contrôlée des modules / poids depuis un guide d'examen officiel.
+
+Ordre de priorité :
+1. Guide officiel (URL) + extraction LLM structurée → confiance « officielle »
+2. Compétences de la fiche certification → confiance « estimee »
+3. Plan minimal unique → confiance « estimee »
+
+Les contrôles de qualité (somme des poids, titres présents dans le texte,
+nombre de modules) bloquent une invention de l'IA. Le calendrier reste
+calculé par le moteur déterministe (ai_engine.planner), jamais par le LLM.
+"""
 
 from __future__ import annotations
 
@@ -56,9 +66,10 @@ Réponds uniquement en JSON :
 }
 Règles :
 - N'invente rien. Si un pourcentage n'est pas écrit, mets null.
-- Les titres doivent provenir du texte fourni.
+- Les titres doivent provenir du texte fourni (domaines / task domains / skills).
 - Entre 2 et 12 modules.
 - Chaque module a au moins un chapitre (sous-sujet / skill / objective).
+- Ne préfixe jamais un titre par « Étudier » ou « Réviser ».
 """
 
 
@@ -100,6 +111,12 @@ def is_allowed_url(url: str | None) -> bool:
         return False
 
 
+def _clean_title(titre: str) -> str:
+    t = (titre or "").strip()
+    t = re.sub(r"^(étudier|etudier|réviser|reviser)\s*[:\-–—]?\s*", "", t, flags=re.I)
+    return t.strip() or "Contenu de la certification"
+
+
 def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
     if not isinstance(data, dict):
         raise PlanExtractionError("Réponse IA non-JSON objet.", "format_invalide")
@@ -113,12 +130,12 @@ def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
     weights = []
     source_lower = (source_text or "").lower()
     for m in modules_raw:
-        titre = (m.get("titre") or "").strip()
+        titre = _clean_title(m.get("titre") or "")
         if not titre:
             raise PlanExtractionError("Module sans titre.", "titre_manquant")
         if source_text:
             words = [w for w in re.split(r"\W+", titre.lower()) if len(w) > 3]
-            if words and sum(1 for w in words if w in source_lower) / len(words) < 0.5:
+            if words and sum(1 for w in words if w in source_lower) / len(words) < 0.45:
                 raise PlanExtractionError(
                     f"Titre non retrouvé dans le texte source : « {titre} ».",
                     "titre_absent_source",
@@ -133,12 +150,12 @@ def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
             raise PlanExtractionError(f"Poids hors plage pour « {titre} ».", "poids_invalide")
         chapitres = []
         for c in m.get("chapitres") or []:
-            ct = (c if isinstance(c, str) else (c.get("titre") or "")).strip()
+            ct = _clean_title(c if isinstance(c, str) else (c.get("titre") or ""))
             if ct:
-                chapitres.append(ExtractedChapter(titre=ct))
+                chapitres.append(ExtractedChapter(titre=ct[:200]))
         if not chapitres:
             chapitres = [ExtractedChapter(titre=titre)]
-        modules.append(ExtractedModule(titre=titre, poids=poids, chapitres=chapitres))
+        modules.append(ExtractedModule(titre=titre[:200], poids=poids, chapitres=chapitres))
         if poids is not None:
             weights.append(poids)
     if weights:
@@ -159,25 +176,39 @@ def validate_plan(data: dict, source_text: str = "") -> ExtractedPlan:
 
 
 def plan_from_competences(certification) -> ExtractedPlan:
+    """Fallback : compétences de la fiche, une par chapitre, poids égaux."""
     lines = [
-        ln.strip()
+        _clean_title(ln)
         for ln in (certification.competences or "").splitlines()
         if ln.strip() and len(ln.strip()) > 3
     ]
+    lines = [ln for ln in lines if ln]
+    cert_label = (certification.nom or certification.code or "la certification").strip()
+
     if not lines:
+        # Plan minimal honnête — titres propres, sans double « Étudier »
         return ExtractedPlan(
             version=None,
             modules=[ExtractedModule(
-                titre="Préparation globale", poids=100.0,
-                chapitres=[ExtractedChapter(titre="Étudier le contenu de la certification")],
+                titre=f"Préparation — {cert_label}"[:200],
+                poids=100.0,
+                chapitres=[
+                    ExtractedChapter(titre=f"Concepts et objectifs de {cert_label}"[:200]),
+                    ExtractedChapter(titre=f"Mise en pratique — {cert_label}"[:200]),
+                    ExtractedChapter(titre=f"Révision et examen blanc — {cert_label}"[:200]),
+                ],
             )],
             confiance="estimee",
         )
+
     n = len(lines)
-    if n <= 6:
+    if n <= 8:
         modules = [
-            ExtractedModule(titre=line[:120], poids=round(100.0 / n, 2),
-                            chapitres=[ExtractedChapter(titre=line[:200])])
+            ExtractedModule(
+                titre=line[:120],
+                poids=round(100.0 / n, 2),
+                chapitres=[ExtractedChapter(titre=line[:200])],
+            )
             for line in lines
         ]
     else:
@@ -187,7 +218,8 @@ def plan_from_competences(certification) -> ExtractedPlan:
             chunk = lines[i:i + size]
             titre = chunk[0][:80] + ("…" if len(chunk) > 1 else "")
             modules.append(ExtractedModule(
-                titre=titre, poids=None,
+                titre=titre,
+                poids=None,
                 chapitres=[ExtractedChapter(titre=c[:200]) for c in chunk],
             ))
         equal = round(100.0 / len(modules), 2)
@@ -234,7 +266,9 @@ def fetch_guide_text(url: str) -> str:
         raw = resp.read()
         ctype = resp.headers.get("Content-Type", "")
     if "pdf" in ctype.lower() or url.lower().endswith(".pdf"):
-        raise PlanExtractionError("PDF non supporté ici (utilisez une page HTML).", "pdf_non_supporte")
+        raise PlanExtractionError(
+            "PDF non supporté ici (utilisez une page HTML du guide).", "pdf_non_supporte"
+        )
     try:
         text = raw.decode("utf-8", errors="replace")
     except Exception:
@@ -245,17 +279,66 @@ def fetch_guide_text(url: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def default_heures_preparation(certification) -> int:
+    if certification.duree_preparation_heures:
+        return int(certification.duree_preparation_heures)
+    niveau = (certification.niveau or "").lower().strip()
+    return HEURES_PAR_NIVEAU.get(niveau, 40)
+
+
+def _assign_chapter_durations(certification, modules_qs):
+    """Répartit duree_preparation_heures × poids sur les chapitres (code pur)."""
+    total_h = default_heures_preparation(certification)
+    total_min = total_h * 60
+    modules = list(modules_qs)
+    if not modules:
+        return
+    weights = []
+    for m in modules:
+        w = None
+        if getattr(m, "poids_pourcent", None) is not None:
+            try:
+                w = float(m.poids_pourcent)
+            except (TypeError, ValueError):
+                w = None
+        if w is None and m.poids_examen:
+            nums = re.findall(r"\d+(?:[.,]\d+)?", m.poids_examen)
+            if nums:
+                vals = [float(n.replace(",", ".")) for n in nums[:2]]
+                w = sum(vals) / len(vals)
+        weights.append(w if w and w > 0 else 1.0)
+    sw = sum(weights) or 1.0
+    for module, w in zip(modules, weights):
+        mod_min = total_min * (w / sw)
+        chapters = list(module.chapitres.order_by("ordre", "id"))
+        n = max(len(chapters), 1)
+        if not chapters:
+            module.duree_estimee_minutes = int(round(mod_min))
+            module.save(update_fields=["duree_estimee_minutes"])
+            continue
+        per = mod_min / n
+        for ch in chapters:
+            ch.duree_estimee_minutes = max(15, int(round(per)))
+            ch.save(update_fields=["duree_estimee_minutes"])
+        module.duree_estimee_minutes = sum(c.duree_estimee_minutes for c in chapters)
+        module.save(update_fields=["duree_estimee_minutes"])
+
+
 @transaction.atomic
 def apply_plan_to_certification(certification, plan: ExtractedPlan) -> dict:
     from .models import Chapitre, ModuleFormation
+
     now = timezone.now()
     source_label = "officiel" if plan.confiance == "officielle" else "extraction"
     wanted_titles = []
     created_m = created_c = 0
+
     for index, mod in enumerate(plan.modules, start=1):
-        wanted_titles.append(mod.titre)
+        titre = _clean_title(mod.titre)[:255]
+        wanted_titles.append(titre)
         module, was_created = ModuleFormation.objects.get_or_create(
-            certification=certification, titre=mod.titre,
+            certification=certification,
+            titre=titre,
             defaults={"ordre": index, "source": source_label},
         )
         created_m += int(was_created)
@@ -274,42 +357,70 @@ def apply_plan_to_certification(certification, plan: ExtractedPlan) -> dict:
             module.date_recuperation = now
         if mod.poids is not None:
             if hasattr(module, "poids_pourcent"):
-                module.poids_pourcent = Decimal(str(round(mod.poids, 2)))
-            module.poids_examen = f"{mod.poids:.0f} %"
+                module.poids_pourcent = Decimal(str(round(float(mod.poids), 2)))
+            module.poids_examen = f"{float(mod.poids):.0f} %"
         module.description = (
             f"Domaine extrait du guide officiel (confiance {plan.confiance})."
             if plan.confiance == "officielle"
             else "Module estimé à partir des compétences de la fiche."
         )
         module.save()
+
         chapter_titles = []
         for c_index, ch in enumerate(mod.chapitres, start=1):
-            chapter_titles.append(ch.titre)
+            ct = _clean_title(ch.titre)[:255]
+            chapter_titles.append(ct)
             chapter, c_created = Chapitre.objects.get_or_create(
-                module=module, titre=ch.titre, defaults={"ordre": c_index},
+                module=module, titre=ct, defaults={"ordre": c_index},
             )
             created_c += int(c_created)
             chapter.ordre = c_index
             chapter.save()
         module.chapitres.exclude(titre__in=chapter_titles).delete()
+
     ModuleFormation.objects.filter(
         certification=certification, source__in=("officiel", "extraction"),
     ).exclude(titre__in=wanted_titles).delete()
+
+    # Calcul des durées dans le code (jamais par l'IA)
+    _assign_chapter_durations(
+        certification,
+        ModuleFormation.objects.filter(certification=certification).order_by("ordre", "id"),
+    )
+
     return {
-        "modules_crees": created_m, "chapitres_crees": created_c,
-        "confiance": plan.confiance, "version_guide": plan.version,
+        "modules_crees": created_m,
+        "chapitres_crees": created_c,
+        "confiance": plan.confiance,
+        "version_guide": plan.version,
         "nb_modules": len(plan.modules),
     }
 
 
 def ensure_plan_for_certification(certification, force: bool = False) -> dict:
+    """Construit / rafraîchit modules+chapitres. Ne bloque jamais l'étudiant."""
     from .models import ModuleFormation
+
     existing = ModuleFormation.objects.filter(
         certification=certification, source__in=("officiel", "extraction"),
     ).count()
     if existing >= 2 and not force:
-        return {"status": "deja_present", "nb_modules": existing}
-    url = getattr(certification, "guide_officiel_url", None) or certification.source_url
+        # S'assurer que les durées sont renseignées
+        missing_dur = ModuleFormation.objects.filter(
+            certification=certification, duree_estimee_minutes__isnull=True,
+        ).exists()
+        if missing_dur:
+            _assign_chapter_durations(
+                certification,
+                ModuleFormation.objects.filter(certification=certification).order_by("ordre"),
+            )
+        return {"status": "deja_present", "nb_modules": existing, "confiance": "existante"}
+
+    url = (
+        getattr(certification, "guide_officiel_url", None)
+        or certification.source_url
+        or certification.provider_url
+    )
     plan = None
     errors = []
     if url and is_allowed_url(url):
@@ -322,18 +433,14 @@ def ensure_plan_for_certification(certification, force: bool = False) -> dict:
         except Exception as exc:
             errors.append(str(exc))
             logger.exception("fetch/extract %s", certification.code)
+
     if plan is None:
         plan = plan_from_competences(certification)
         errors.append("fallback_competences")
+
     report = apply_plan_to_certification(certification, plan)
     report["status"] = "ok"
     report["errors"] = errors
     report["source_url"] = plan.source_url
+    report["confiance"] = plan.confiance
     return report
-
-
-def default_heures_preparation(certification) -> int:
-    if certification.duree_preparation_heures:
-        return certification.duree_preparation_heures
-    niveau = (certification.niveau or "").lower().strip()
-    return HEURES_PAR_NIVEAU.get(niveau, 40)

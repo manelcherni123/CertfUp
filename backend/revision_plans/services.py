@@ -65,11 +65,9 @@ def programme_inputs(certification):
                 id=chapter.id, titre=chapter.titre, duree_minutes=chapter.duree_estimee_minutes,
                 nb_points=len(points), points=points,
             ))
-        poids_num = float(module.poids_pourcent) if module.poids_pourcent is not None else None
         modules.append(planner.ModuleInput(
             id=module.id, titre=module.titre, poids_examen=module.poids_examen,
             duree_minutes=module.duree_estimee_minutes, chapitres=chapters,
-            poids_pourcent=poids_num,
         ))
     return modules
 
@@ -81,16 +79,17 @@ def exam_inputs(certification):
 
 
 def volume_for(parcours):
-    """Returns (minutes, source) — uses official hours, then student estimate, then level default."""
-    from catalog.plan_extractor import default_heures_preparation
+    """Returns (minutes, source). Fallback niveau si aucune durée officielle."""
     cert = parcours.certification
     if cert.duree_preparation_heures:
         return cert.duree_preparation_heures * 60, "certification"
-    if parcours.volume_horaire_estime:
+    if getattr(parcours, "volume_horaire_estime", None):
         return parcours.volume_horaire_estime * 60, "etudiant"
-    # Estimation par niveau (paramètre code, pas saisie admin de contenu)
-    heures = default_heures_preparation(cert)
-    return heures * 60, "estimation_niveau"
+    try:
+        from catalog.plan_extractor import default_heures_preparation
+        return default_heures_preparation(cert) * 60, "estimation_niveau"
+    except Exception:
+        return None, None
 
 
 def done_minutes_by_unit(parcours):
@@ -133,11 +132,16 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
         raise PlanningError("Renseignez vos disponibilités avant de générer le planning.",
                             400, "disponibilites_absentes", ["disponibilites"])
     cert = parcours.certification
-    # Construction automatique du plan (guide officiel → compétences → minimal)
-    # si aucun module exploitable n'existe encore.
-    from catalog.plan_extractor import ensure_plan_for_certification
-    if not cert.modules.exists():
-        ensure_plan_for_certification(cert)
+    try:
+        from catalog.plan_extractor import ensure_plan_for_certification
+        if not cert.modules.exists():
+            ensure_plan_for_certification(cert)
+        elif cert.modules.filter(source__in=("officiel", "extraction")).count() < 2:
+            # Peu de modules structurés : tenter une extraction si guide dispo
+            ensure_plan_for_certification(cert)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("ensure_plan: %s", exc)
     modules = programme_inputs(cert)
     exams = exam_inputs(cert)
     volume, volume_source = volume_for(parcours)
@@ -145,7 +149,7 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
         units, source = planner.build_units(modules, volume, exams)
     except planner.PlanningDataError as exc:
         raise PlanningError(exc.message, 400, exc.code, exc.champs)
-    source_volume = "programme" if source == "programme" else volume_source
+    source_volume = "programme" if source == "programme" else ("etudiant" if volume_source == "estimation_niveau" else volume_source)
     total_minutes = sum(u.minutes for u in units)
 
     done = done_minutes_by_unit(parcours)
@@ -189,24 +193,6 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
         last = parcours.plannings.order_by("-version").first()
         version = (last.version + 1) if last else 1
 
-    # Transparence : badge de provenance pour l'étudiant
-    confs = set(
-        m.niveau_confiance for m in cert.modules.all() if getattr(m, "niveau_confiance", None)
-    )
-    if "officielle" in confs:
-        provenance_label = "Plan basé sur le guide officiel de l'éditeur"
-        first_mod = cert.modules.filter(niveau_confiance="officielle").first()
-        if first_mod and first_mod.version_guide:
-            provenance_label += f", version {first_mod.version_guide}"
-    else:
-        provenance_label = "Plan estimé à partir des compétences de la certification"
-    if source_volume not in ("programme", "certification", "etudiant"):
-        source_volume = "certification"  # mapping safe pour le choix modèle
-        warnings.append(
-            "Le volume horaire est une estimation selon le niveau de la certification "
-            "(la fiche officielle ne publie pas de durée de préparation)."
-        )
-
     plan = PlanningRevision.objects.create(
         student=parcours.student, parcours_certification=parcours, date_debut=start,
         date_fin_estimee=end, version=version, volume_total_minutes=total_minutes,
@@ -218,8 +204,6 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
             "minutes_deja_terminees": sum(done.values()),
             "date_objectif": parcours.date_objectif.isoformat() if parcours.date_objectif else None,
             "regles": {"revision_ratio": planner.REVISION_RATIO, "min_chunk": planner.MIN_CHUNK},
-            "provenance": provenance_label,
-            "niveau_confiance": "officielle" if "officielle" in confs else "estimee",
         },
     )
     order = 0
@@ -242,6 +226,44 @@ def generer_planning(parcours, motif="generation", date_debut=None, confirmer=Fa
                 unite_cle=task.unit.cle, date_prevue=session.date, duree_estimee=task.minutes,
                 ordre=order, reportee_de=previous_open.get(task.unit.cle),
             )
+
+    # Provenance visible pour l'étudiant
+    try:
+        first_mod = cert.modules.filter(source__in=("officiel", "extraction")).first()
+        confiance = getattr(first_mod, "niveau_confiance", None) if first_mod else None
+        if not confiance:
+            confiance = "estimee" if cert.modules.exists() else "estimee"
+        editeur = cert.fournisseur or ""
+        if confiance == "officielle":
+            badge = f"Plan basé sur le guide officiel de {editeur}".strip()
+        else:
+            badge = "Plan estimé à partir des compétences de la certification"
+        params = dict(plan.parametres or {})
+        params["provenance"] = confiance
+        params["badge_plan"] = badge
+        if first_mod and getattr(first_mod, "version_guide", None):
+            params["version_guide"] = first_mod.version_guide
+        if first_mod and first_mod.source_url:
+            params["source_url"] = first_mod.source_url
+        plan.parametres = params
+        plan.save(update_fields=["parametres", "updated_at"])
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).info("provenance skip: %s", exc)
+
+    try:
+        from ai_engine.planning_assistant import generate_planning_message
+        msg = generate_planning_message(
+            plan, motif=motif, warnings=warnings,
+            nb_taches=order,
+            provenance=(plan.parametres or {}).get("provenance"),
+        )
+        plan.parametres = {**(plan.parametres or {}), "message_ia": msg}
+        plan.save(update_fields=["parametres", "updated_at"])
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).info("message_ia skip: %s", exc)
+
     return plan
 
 
@@ -271,39 +293,37 @@ def progression_parcours(parcours):
 
 
 # ---------------------------------------------------------------------------
-# Replanification (exigence Point 5)
+# Replanification automatique (ouverture / retard / disponibilités)
 # ---------------------------------------------------------------------------
 
 
-def replanifier(parcours, motif="replanification"):
-    """
-    Une seule fonction qui :
-    - garde les tâches déjà cochées (terminées),
-    - supprime / recalcule les tâches futures non faites à partir d'aujourd'hui,
-    - est appelée sur cochage, modification des disponibilités, ou ouverture
-      du planning lorsqu'il y a des tâches en retard.
-    """
-    plan = active_planning(parcours)
-    if not plan:
-        return generer_planning(parcours, motif=motif, confirmer=True)
-
-    # Tâches en retard → motif spécifique
-    has_late = TacheRevision.objects.filter(
-        seance__planning=plan, statut__in=("a_faire", "en_cours"),
-        date_prevue__lt=timezone.localdate(),
-    ).exists()
-    if has_late and motif == "replanification":
-        motif = "taches_en_retard"
-
-    return generer_planning(parcours, motif=motif, confirmer=True)
-
-
-def needs_replan_on_open(parcours):
-    """True si le planning actif a des tâches en retard (appel à l'ouverture)."""
-    plan = active_planning(parcours)
+def needs_replan_on_open(parcours, plan=None):
+    """True si le planning actif a des tâches non terminées en retard (date_prevue < aujourd'hui)."""
+    plan = plan or active_planning(parcours)
     if not plan:
         return False
+    today = timezone.localdate()
     return TacheRevision.objects.filter(
-        seance__planning=plan, statut__in=("a_faire", "en_cours"),
-        date_prevue__lt=timezone.localdate(),
-    ).exists()
+        seance__planning=plan,
+    ).exclude(statut="terminee").filter(date_prevue__lt=today).exists()
+
+
+def replanifier(parcours, motif="replanification", date_debut=None):
+    """Recalcule le planning en conservant les tâches déjà cochées.
+
+    Motifs typiques : progression, disponibilites, taches_en_retard, replanification.
+    """
+    return generer_planning(
+        parcours,
+        motif=motif,
+        date_debut=date_debut,
+        confirmer=True,
+    )
+
+
+def maybe_replan_on_open(parcours):
+    """Si des tâches sont en retard à l'ouverture, régénère le planning restant."""
+    if not needs_replan_on_open(parcours):
+        return active_planning(parcours), False
+    plan = replanifier(parcours, motif="taches_en_retard")
+    return plan, True
