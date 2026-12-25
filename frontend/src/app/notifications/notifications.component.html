@@ -1,0 +1,110 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head__text">
+      <h1>Mes notifications</h1>
+      @if (isAdmin) {
+        <p class="page-head__lead">Suivez les nouvelles demandes d'examen soumises par les étudiants et accédez directement à leur traitement.
+          @if (unreadCount() > 0) { <strong>{{ unreadCount() }} non lue(s).</strong> }
+        </p>
+      } @else {
+        <p class="page-head__lead">Suivez en temps réel les décisions sur vos demandes d'examen et les messages de l'administration.
+          @if (unreadCount() > 0) { <strong>{{ unreadCount() }} non lue(s).</strong> }
+        </p>
+      }
+    </div>
+    <div class="page-head__actions">
+      <button mat-stroked-button type="button" (click)="markAllRead()" [disabled]="busyAll() || unreadCount() === 0">
+        @if (busyAll()) { <span class="btn-spinner"></span> }
+        <span class="material-symbols-rounded">done_all</span>Tout marquer comme lu
+      </button>
+      <button mat-stroked-button type="button" class="btn-danger" (click)="deleteAll()" [disabled]="busyAll() || !items().length">
+        <span class="material-symbols-rounded">delete_sweep</span>Tout supprimer
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <app-empty-state illustration="error" title="Chargement des notifications impossible" [text]="error()">
+      <button mat-flat-button type="button" (click)="load()">Réessayer</button>
+    </app-empty-state>
+  } @else if (loading()) {
+    @for (i of [1, 2, 3]; track i) { <div class="skeleton notif-sk"></div> }
+  } @else {
+    <div class="filters row" role="group" aria-label="Filtrer les notifications">
+      <button type="button" class="chip-toggle" [class.is-on]="filter() === 'all'" (click)="filter.set('all')">
+        Toutes ({{ items().length }})
+      </button>
+      <button type="button" class="chip-toggle" [class.is-on]="filter() === 'unread'" (click)="filter.set('unread')">
+        Non lues ({{ unreadCount() }})
+      </button>
+      <button type="button" class="chip-toggle" [class.is-on]="filter() === 'read'" (click)="filter.set('read')">
+        Lues ({{ items().length - unreadCount() }})
+      </button>
+      @if (isAdmin) {
+        <span class="filter-sep" aria-hidden="true"></span>
+        <button type="button" class="chip-toggle" [class.is-on]="typeFilter() === 'all'" (click)="typeFilter.set('all')">Tous types</button>
+        <button type="button" class="chip-toggle" [class.is-on]="typeFilter() === 'nouvelle_demande_examen'"
+          (click)="typeFilter.set('nouvelle_demande_examen')">Nouvelles demandes</button>
+      }
+    </div>
+
+    @if (!visible().length) {
+      <app-empty-state illustration="empty" [title]="items().length ? 'Aucune notification dans ce filtre' : 'Aucune notification pour le moment'"
+        [text]="items().length ? 'Essayez un autre filtre pour afficher vos notifications.' : (isAdmin ? 'Vous serez informé(e) ici dès qu\'un étudiant soumettra une nouvelle demande d\'examen.' : 'Vous serez informé(e) ici dès qu\'une décision sera prise sur vos demandes d\'examen.')">
+        @if (items().length) {
+          <button mat-stroked-button type="button" (click)="filter.set('all'); typeFilter.set('all')">Voir toutes</button>
+        } @else if (isAdmin) {
+          <a mat-flat-button routerLink="/admin/demandes">Voir les demandes</a>
+        } @else {
+          <a mat-flat-button routerLink="/demandes">Voir mes demandes</a>
+        }
+      </app-empty-state>
+    } @else {
+      <ul class="notif-list">
+        @for (n of visible(); track n.id) {
+          <li class="notif appear" [class.is-unread]="!n.lue" [class.is-accepted]="n.type === 'demande_acceptee'"
+            [class.is-rejected]="n.type === 'demande_refusee'" [class.is-new-request]="n.type === 'nouvelle_demande_examen'">
+            <span class="notif__icon" [class]="tones[n.type] || 'royal'">
+              <span class="material-symbols-rounded">{{ icons[n.type] || 'notifications' }}</span>
+            </span>
+            <div class="notif__body">
+              <div class="row-between">
+                <strong class="notif__title">{{ n.titre }}</strong>
+                @if (!n.lue) { <span class="badge royal"><span class="material-symbols-rounded icon-fill">circle</span>Nouvelle</span> }
+              </div>
+              <p class="notif__message">{{ n.message }}</p>
+              <div class="notif__meta">
+                <span class="subtle">{{ n.date_creation | frDate: 'time' }}</span>
+                @if (n.student_name) { <span class="badge outline">{{ n.student_name }}</span> }
+                @if (n.certification_nom) { <span class="badge royal">{{ n.certification_nom }}</span> }
+                @if (n.demande_reference) { <span class="badge outline">{{ n.demande_reference }}</span> }
+                @if (n.demande_statut) { <span class="badge">{{ n.demande_statut }}</span> }
+                @if (n.lue && n.date_lecture) { <span class="subtle">· lue le {{ n.date_lecture | frDate: 'time' }}</span> }
+              </div>
+            </div>
+            <div class="notif__actions">
+              <button mat-button type="button" (click)="open(n)" [disabled]="busyId() === n.id">
+                <span class="material-symbols-rounded">visibility</span>Détails
+              </button>
+              @if (isAdmin && n.action_url) {
+                <a mat-stroked-button [routerLink]="n.action_url" (click)="markRead(n, false)">
+                  <span class="material-symbols-rounded">fact_check</span>Traiter
+                </a>
+              }
+              @if (!n.lue) {
+                <button mat-button type="button" (click)="markRead(n)" [disabled]="busyId() === n.id"
+                  [matTooltip]="'Marquer comme lue'">
+                  <span class="material-symbols-rounded">mark_email_read</span>Marquer comme lue
+                </button>
+              }
+              <button mat-button type="button" (click)="deleteOne(n)" [disabled]="busyId() === n.id"
+                class="action-danger" [matTooltip]="'Supprimer'">
+                <span class="material-symbols-rounded">delete</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

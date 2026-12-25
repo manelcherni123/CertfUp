@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { AdminExamsService, CatalogService } from '../core/services/api.services';
+import { AdminExamsService, CatalogService, ExamRequestsService } from '../core/services/api.services';
 import { AuthService } from '../core/services/auth.service';
 import { apiError } from '../core/utils/format';
 import { IllustrationComponent } from '../shared/components/illustration.component';
@@ -42,7 +42,7 @@ import { IllustrationComponent } from '../shared/components/illustration.compone
   styles: `
     .hero { display: grid; grid-template-columns: 1fr 220px; gap: var(--sp-5); align-items: center; margin-bottom: var(--sp-5); }
     .lead { font-size: var(--fs-lg); max-width: 60ch; }
-    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
     .tile { display: grid; gap: 2px; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; color: inherit;
       transition: border-color var(--dur); &:hover { border-color: var(--c-royal); }
       > .material-symbols-rounded { width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; margin-bottom: 8px; }
@@ -58,6 +58,7 @@ export class AdminHomeComponent {
   readonly auth = inject(AuthService);
   private catalog = inject(CatalogService);
   private exams = inject(AdminExamsService);
+  private requests = inject(ExamRequestsService);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly tiles = signal<{ label: string; value: number; icon: string; tone: string; link: string; params?: Record<string, string> }[]>([]);
@@ -68,6 +69,7 @@ export class AdminHomeComponent {
       verifiees: this.catalog.list({ statut: 'actif', statut_verification: 'verifie', page_size: 1 }),
       partielles: this.catalog.list({ statut: 'actif', statut_verification: 'partiel', page_size: 1 }),
       exams: this.exams.list(),
+      demandes: this.requests.adminList('en_attente'),
     }).subscribe({
       next: (r) => {
         this.tiles.set([
@@ -75,6 +77,7 @@ export class AdminHomeComponent {
           { label: 'Fiches vérifiées', value: r.verifiees.count, icon: 'verified', tone: 'teal', link: '/admin/certifications', params: { verification: 'verifie' } },
           { label: 'Fiches à compléter', value: r.partielles.count, icon: 'edit_note', tone: 'warn', link: '/admin/certifications', params: { verification: 'partiel' } },
           { label: 'Examens blancs', value: r.exams.count, icon: 'quiz', tone: 'violet', link: '/admin/examens-blancs' },
+          { label: "Demandes en attente", value: r.demandes.count, icon: 'fact_check', tone: 'royal', link: '/admin/demandes', params: { statut: 'en_attente' } },
         ]);
         this.loading.set(false);
       },

@@ -7,14 +7,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
-import { FavoritesService } from '../core/services/api.services';
+import { FavoritesService, NotificationsService } from '../core/services/api.services';
 import { AuthService } from '../core/services/auth.service';
 import { DialogService } from '../core/services/dialog.service';
 import { ThemeService } from '../core/services/theme.service';
 import { AvatarComponent } from '../shared/components/avatar.component';
 import { LogoComponent } from '../shared/components/logo.component';
 
-interface NavItem { label: string; icon: string; link: string; exact?: boolean; badge?: () => number | null }
+interface NavItem { label: string; icon: string; link: string; exact?: boolean; badge?: () => number | null; badgeLabel?: string }
 interface Crumb { label: string; link?: string }
 
 @Component({
@@ -28,6 +28,7 @@ export class ShellComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private favorites = inject(FavoritesService);
+  readonly notifications = inject(NotificationsService);
   private dialog = inject(DialogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -39,6 +40,7 @@ export class ShellComponent {
   search = '';
 
   private readonly studentNav: NavItem[] = [
+    { label: 'Tableau de bord', icon: 'dashboard', link: '/tableau-de-bord', exact: true },
     { label: 'Accueil', icon: 'home', link: '/accueil', exact: true },
     { label: 'Mon profil', icon: 'person', link: '/profil' },
     { label: 'Catalogue', icon: 'library_books', link: '/certifications' },
@@ -48,11 +50,17 @@ export class ShellComponent {
     { label: 'Mon planning', icon: 'calendar_month', link: '/planning' },
     { label: 'Mes examens blancs', icon: 'quiz', link: '/examens' },
     { label: "Mes demandes d'examen", icon: 'outgoing_mail', link: '/demandes' },
+    { label: 'Notifications', icon: 'notifications', link: '/notifications',
+      badge: () => this.notifications.unreadCount(), badgeLabel: 'notifications non lues' },
   ];
   private readonly adminNav: NavItem[] = [
+    { label: 'Tableau de bord', icon: 'dashboard', link: '/tableau-de-bord', exact: true },
     { label: 'Accueil', icon: 'space_dashboard', link: '/admin', exact: true },
     { label: 'Certifications', icon: 'workspace_premium', link: '/admin/certifications' },
     { label: 'Examens blancs', icon: 'quiz', link: '/admin/examens-blancs' },
+    { label: "Demandes d'examen", icon: 'fact_check', link: '/admin/demandes' },
+    { label: 'Notifications', icon: 'notifications', link: '/notifications',
+      badge: () => this.notifications.unreadCount(), badgeLabel: 'notifications non lues' },
     { label: 'Mon profil', icon: 'person', link: '/profil' },
   ];
   readonly nav = computed(() => (this.auth.isAdmin() ? this.adminNav : this.studentNav));
@@ -62,10 +70,16 @@ export class ShellComponent {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef)).subscribe(() => {
       this.drawerOpen.set(false);
       this.updateCrumbs();
+      this.refreshNotifications();
       document.getElementById('main')?.focus({ preventScroll: true });
     });
     this.updateCrumbs();
     if (this.auth.isStudent()) this.favorites.list().subscribe({ error: () => undefined });
+    this.refreshNotifications();
+  }
+
+  private refreshNotifications(): void {
+    this.notifications.count().subscribe({ error: () => undefined });
   }
 
   private readCollapsed(): boolean {
@@ -103,7 +117,12 @@ export class ShellComponent {
       title: 'Se déconnecter ?',
       message: 'Vous devrez saisir à nouveau votre email et votre mot de passe. Votre thème est conservé.',
       icon: 'logout', tone: 'warning', confirmLabel: 'Se déconnecter',
-    }).subscribe((ok) => { if (ok) this.auth.logout(); });
+    }).subscribe((ok) => {
+      if (ok) {
+        this.notifications.setUnreadCount(0);
+        this.auth.logout();
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')

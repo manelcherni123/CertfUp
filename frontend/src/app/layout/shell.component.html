@@ -34,7 +34,7 @@
           <span class="material-symbols-rounded nav-link__icon">{{ item.icon }}</span>
           <span class="nav-link__label">{{ item.label }}</span>
           @if (item.badge && item.badge() !== null && item.badge()! > 0) {
-            <span class="nav-link__badge" [attr.aria-label]="item.badge() + ' favoris'">{{ item.badge() }}</span>
+            <span class="nav-link__badge" [attr.aria-label]="item.badge() + ' ' + (item.badgeLabel || 'favoris')">{{ item.badge() }}</span>
           }
         </a>
       }
@@ -71,6 +71,15 @@
         <label class="sr-only" for="topsearch">Rechercher une certification</label>
         <input id="topsearch" name="q" [(ngModel)]="search" placeholder="Rechercher une certification, un code…" autocomplete="off" />
       </form>
+
+      <button type="button" class="bell-btn" routerLink="/notifications"
+        [matTooltip]="(notifications.unreadCount() ?? 0) + ' notification(s) non lue(s)'"
+        [attr.aria-label]="'Notifications' + ((notifications.unreadCount() ?? 0) > 0 ? ', ' + notifications.unreadCount() + ' non lues' : '')">
+        <span class="material-symbols-rounded" aria-hidden="true">notifications</span>
+        @if ((notifications.unreadCount() ?? 0) > 0) {
+          <span class="bell-btn__badge" aria-hidden="true">{{ (notifications.unreadCount() ?? 0) > 9 ? '9+' : (notifications.unreadCount() ?? 0) }}</span>
+        }
+      </button>
 
       <button type="button" class="theme-btn" (click)="theme.toggle()" [class.dark]="theme.theme() === 'dark'"
         [matTooltip]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"

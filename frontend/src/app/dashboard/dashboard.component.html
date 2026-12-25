@@ -1,0 +1,185 @@
+@if (auth.isAdmin()) {
+  <app-admin-dashboard />
+} @else {
+<div class="page">
+  <header class="dash-head">
+    <div>
+      <p class="dash-head__date">{{ today }}</p>
+      <h1>Bonjour {{ user()?.first_name }} {{ user()?.last_name }}</h1>
+      <p class="page-head__lead">{{ welcomeLead() }}</p>
+    </div>
+    <div class="page-head__actions">
+      <a mat-stroked-button routerLink="/parcours"><span class="material-symbols-rounded">route</span>Mon parcours</a>
+      <a mat-flat-button routerLink="/notifications"><span class="material-symbols-rounded">notifications</span>Mes notifications</a>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="callout error"><span class="material-symbols-rounded">error</span>{{ error() }}
+      <button mat-button type="button" (click)="load()">Réessayer</button></div>
+  }
+
+  @if (loading()) {
+    <section class="stats" aria-label="Statistiques de certification">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton stat-sk"></div> }
+    </section>
+    <div class="skeleton" style="height:250px;margin-bottom:16px"></div>
+    <div class="skeleton" style="height:220px"></div>
+  } @else if (data(); as d) {
+    <section class="stats" aria-label="Statistiques de certification">
+      <div class="stat appear">
+        <span class="stat__icon royal"><span class="material-symbols-rounded">workspace_premium</span></span>
+        <strong class="stat__value">{{ d.certifications.total }}</strong>
+        <span class="stat__label">Certifications du parcours</span>
+      </div>
+      <div class="stat appear">
+        <span class="stat__icon teal"><span class="material-symbols-rounded">verified</span></span>
+        <strong class="stat__value">{{ d.certifications.obtenues }}</strong>
+        <span class="stat__label">Obtenues</span>
+      </div>
+      <div class="stat appear">
+        <span class="stat__icon violet"><span class="material-symbols-rounded">pending_actions</span></span>
+        <strong class="stat__value">{{ d.certifications.en_cours }}</strong>
+        <span class="stat__label">En cours</span>
+      </div>
+      <div class="stat appear">
+        <span class="stat__icon rose"><span class="material-symbols-rounded">pause_circle</span></span>
+        <strong class="stat__value">{{ d.certifications.abandonnees }}</strong>
+        <span class="stat__label">Abandonnées</span>
+      </div>
+      <div class="stat appear">
+        <span class="stat__icon gold"><span class="material-symbols-rounded">trending_up</span></span>
+        <strong class="stat__value">{{ d.certifications.pourcentage_completion }} %</strong>
+        <span class="stat__label">Complétion globale</span>
+      </div>
+    </section>
+
+    <section class="encourage appear" aria-label="Message d'encouragement personnalisé">
+      <div class="encourage__icon"><span class="material-symbols-rounded icon-fill">auto_awesome</span></div>
+      <div class="encourage__body">
+        <div class="row-between">
+          <h2>{{ d.encouragement.titre }}</h2>
+          <span class="badge teal">{{ d.encouragement.source_label }}</span>
+        </div>
+        @if (regenerating()) {
+          <div class="skeleton" style="height:52px;margin-top:10px"></div>
+        } @else {
+          <p class="encourage__text">{{ d.encouragement.message }}</p>
+        }
+        <div class="encourage__foot">
+          <span class="subtle">Personnalisé selon votre progression réelle · généré le {{ d.encouragement.date_generation | frDate: 'time' }}</span>
+          <button mat-stroked-button type="button" (click)="regenerate()" [disabled]="regenerating()">
+            @if (regenerating()) { <span class="btn-spinner"></span> }
+            <span class="material-symbols-rounded">refresh</span>Régénérer
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="cols">
+      <section class="card appear" aria-label="Progression des certifications">
+        <div class="row-between">
+          <h2>Progression de votre parcours</h2>
+          <a mat-button routerLink="/parcours">Voir mon parcours</a>
+        </div>
+        @if (d.certifications.total === 0) {
+          <app-empty-state illustration="empty" title="Aucune certification dans votre parcours"
+            text="Choisissez une certification dans le catalogue ou découvrez nos recommandations pour démarrer.">
+            <a mat-flat-button routerLink="/recommandations">Voir mes recommandations</a>
+            <a mat-stroked-button routerLink="/certifications">Consulter le catalogue</a>
+          </app-empty-state>
+        } @else {
+          <div class="progress-head">
+            <strong>{{ d.certifications.obtenues }} obtenue(s)</strong>
+            <span class="subtle">{{ d.certifications.restantes }} restante(s) · {{ d.certifications.pourcentage_completion }} %</span>
+          </div>
+          <div class="progress-track progress-track--lg" role="progressbar"
+            [attr.aria-valuenow]="d.certifications.pourcentage_completion" aria-valuemin="0" aria-valuemax="100"
+            [attr.aria-label]="'Progression : ' + d.certifications.pourcentage_completion + ' %'">
+            <div class="progress-fill" [style.width.%]="d.certifications.pourcentage_completion"></div>
+          </div>
+          <ul class="breakdown">
+            @for (r of d.certifications.repartition; track r.statut) {
+              <li>
+                <span class="badge" [class]="tone(r.statut)">{{ r.label }}</span>
+                <div class="breakdown__track"><div class="breakdown__fill" [class]="tone(r.statut)" [style.width.%]="r.pourcentage"></div></div>
+                <strong>{{ r.count }}</strong>
+                <span class="subtle">{{ r.pourcentage }} %</span>
+              </li>
+            }
+          </ul>
+          @if (d.certifications.en_cours_details.length) {
+            <h3 class="subhead">En cours</h3>
+            <ul class="cert-list">
+              @for (c of d.certifications.en_cours_details; track c.id) {
+                <li><span class="badge royal">{{ c.code }}</span><span class="grow"><a [routerLink]="['/certifications', c.certification_id]">{{ c.nom }}</a><span class="subtle"> · {{ c.fournisseur }}</span></span></li>
+              }
+            </ul>
+          }
+          @if (d.certifications.obtenues_details.length) {
+            <h3 class="subhead">Dernières certifications obtenues</h3>
+            <ul class="cert-list">
+              @for (c of d.certifications.obtenues_details; track c.id) {
+                <li><span class="badge success">{{ c.code }}</span><span class="grow"><a [routerLink]="['/certifications', c.certification_id]">{{ c.nom }}</a></span>
+                  @if (c.date_obtention) { <span class="subtle">{{ c.date_obtention | frDate }}</span> }</li>
+              }
+            </ul>
+          }
+        }
+      </section>
+
+      <div class="side">
+        <section class="card appear" aria-label="Statistiques des examens blancs">
+          <div class="row-between"><h2>Examens blancs</h2><a mat-button routerLink="/examens">Voir</a></div>
+          <div class="exam-grid">
+            <div class="exam-kpi"><strong>{{ d.examens.tentatives_terminees }}</strong><span>Examen(s) terminé(s)</span></div>
+            <div class="exam-kpi"><strong>{{ d.examens.moyenne_pourcentage === null ? '—' : d.examens.moyenne_pourcentage + ' %' }}</strong><span>Score moyen</span></div>
+            <div class="exam-kpi"><strong>{{ d.examens.meilleur_pourcentage === null ? '—' : d.examens.meilleur_pourcentage + ' %' }}</strong><span>Meilleur score</span></div>
+            <div class="exam-kpi"><strong>{{ d.examens.reussites }}</strong><span>Examen(s) réussi(s)</span></div>
+          </div>
+          @if (d.examens.note_reussite_examens.length) {
+            <p class="subtle exam-note">Seuil de réussite : {{ d.examens.note_reussite_examens.join(' %, ') }} % selon l'examen.</p>
+          }
+          <div class="exam-foot">
+            <a routerLink="/demandes"><span class="material-symbols-rounded">outgoing_mail</span>
+              {{ d.examens.demandes_en_attente }} demande(s) en attente de traitement</a>
+          </div>
+        </section>
+
+        <section class="card appear" aria-label="Activité de révision">
+          <div class="row-between"><h2>Révision</h2><a mat-button routerLink="/planning">Planning</a></div>
+          <div class="exam-foot">
+            <a routerLink="/planning"><span class="material-symbols-rounded">task_alt</span>
+              {{ d.revision.taches_terminees }} tâche(s) terminée(s)</a>
+            @if (d.revision.taches_en_retard > 0) {
+              <a class="late" routerLink="/planning"><span class="material-symbols-rounded">schedule</span>
+                {{ d.revision.taches_en_retard }} tâche(s) en retard</a>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="card appear" aria-label="Activités récentes">
+      <div class="row-between"><h2>Activités récentes</h2>
+        @if (d.jours_depuis_activite !== null) { <span class="subtle">Dernière activité : il y a {{ d.jours_depuis_activite }} jour(s)</span> }
+      </div>
+      @if (!d.activites_recentes.length) {
+        <p class="subtle activity-empty">Aucune activité enregistrée pour le moment. Vos parcours, examens et demandes apparaîtront ici.</p>
+      } @else {
+        <ol class="timeline">
+          @for (a of d.activites_recentes; track a.date + a.titre + $index) {
+            <li>
+              <span class="timeline__icon" [class]="a.type === 'certification_obtenue' ? 'success' : a.type === 'examen_termine' ? 'violet' : 'royal'">
+                <span class="material-symbols-rounded">{{ a.icon }}</span>
+              </span>
+              <div class="grow"><strong>{{ a.titre }}</strong><span class="subtle">{{ a.description }}</span></div>
+              <div class="timeline__right"><span class="subtle">{{ a.date | frDate: 'time' }}</span><a [routerLink]="a.link">Ouvrir</a></div>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</div>
+}

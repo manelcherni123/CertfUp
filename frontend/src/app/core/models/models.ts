@@ -430,6 +430,194 @@ export interface Accueil {
   prochaine_seance: (Seance & { certification: { id: number; nom: string; code: string }; parcours_id: number }) | null;
 }
 
+// Dashboard (US19) & AI encouragement (US26)
+export interface Encouragement {
+  titre: string;
+  message: string;
+  source: 'llm' | 'fallback';
+  source_label: string;
+  date_generation: string;
+  regenerated?: boolean;
+}
+
+export interface ActiviteRecente {
+  type: string;
+  icon: string;
+  titre: string;
+  description: string;
+  date: string;
+  link: string;
+}
+
+export interface DashboardCertifications {
+  total: number;
+  obtenues: number;
+  en_cours: number;
+  abandonnees: number;
+  restantes: number;
+  pourcentage_completion: number;
+  repartition: { statut: StatutParcours; label: string; count: number; pourcentage: number }[];
+  en_cours_details: { id: number; certification_id: number; code: string; nom: string; fournisseur: string; date_debut: string | null; date_objectif: string | null }[];
+  obtenues_details: { id: number; certification_id: number; code: string; nom: string; fournisseur: string; date_obtention: string | null }[];
+}
+
+export interface DashboardExamens {
+  tentatives_terminees: number;
+  moyenne_pourcentage: number | null;
+  meilleur_pourcentage: number | null;
+  reussites: number;
+  tentatives_en_cours: number;
+  demandes_en_attente: number;
+  note_reussite_examens: number[];
+}
+
+export interface Dashboard {
+  student: { first_name: string; last_name: string; full_name: string };
+  date: string;
+  certifications: DashboardCertifications;
+  examens: DashboardExamens;
+  revision: { taches_terminees: number; taches_en_retard: number };
+  activites_recentes: ActiviteRecente[];
+  derniere_obtention: { certification: string; date: string } | null;
+  dernier_examen: { titre: string; pourcentage: number | null; statut: string; date: string } | null;
+  jours_depuis_activite: number | null;
+  encouragement: Encouragement;
+}
+
+// Admin dashboard (US19)
+export interface AdminStatItem {
+  statut: string;
+  label: string;
+  count: number;
+  pourcentage: number;
+}
+
+export interface AdminCertificationStat {
+  id: number;
+  code: string;
+  nom: string;
+  fournisseur: string;
+  est_active: boolean;
+  total_etudiants: number;
+  obtenues: number;
+  en_cours: number;
+  abandonnees: number;
+  taux_reussite: number;
+}
+
+export interface AdminStudentRow {
+  id: number;
+  nom: string;
+  prenom: string;
+  full_name: string;
+  email: string;
+  niveau_etude: string | null;
+  filiere: string | null;
+  actif: boolean;
+  date_inscription: string;
+  total_certifications: number;
+  certifications_obtenues: number;
+  certifications_en_cours: number;
+  certifications_abandonnees: number;
+  progression_pourcentage: number;
+  examens_termines: number;
+  examens_reussis: number;
+  moyenne_examens: number | null;
+  meilleur_examen: number | null;
+  demande_examen_en_attente: boolean;
+}
+
+export interface AdminDashboard {
+  generated_at: string;
+  general: {
+    total_students: number;
+    active_students: number;
+    total_certifications: number;
+    active_certifications: number;
+    inactive_certifications: number;
+    total_certification_requests: number;
+    total_exam_requests: number;
+    completed_mock_exams: number;
+    unread_admin_notifications: number;
+  };
+  certifications: {
+    total: number;
+    actives: number;
+    inactives: number;
+    status_distribution: AdminStatItem[];
+    par_certification: AdminCertificationStat[];
+    plus_populaires: AdminCertificationStat[];
+    moins_populaires: AdminCertificationStat[];
+    obtenues_vs_en_cours: AdminCertificationStat[];
+    definition_taux_reussite: string;
+  };
+  examens: {
+    tentatives_terminees: number;
+    tentatives_en_cours: number;
+    tentatives_reussies: number;
+    tentatives_non_reussies: number;
+    taux_reussite_tentatives: number;
+    taux_echec_tentatives: number;
+    etudiants_ayant_reussi_au_moins_un_examen: number;
+    etudiants_n_ayant_jamais_reussi: number;
+    etudiants_ayant_echoue_au_moins_un_examen: number;
+    etudiants_ayant_echoue_sans_jamais_reussir: number;
+    etudiants_avec_examen_termine: number;
+    etudiants_sans_examen_termine: number;
+    moyenne_pourcentage: number | null;
+    meilleur_pourcentage: number | null;
+    plus_bas_pourcentage: number | null;
+    notes_reussite_configurees: number[];
+    base_evaluation: string;
+  };
+  etudiants: {
+    total_inscrits: number;
+    actifs: number;
+    avec_certification_obtenue: number;
+    sans_certification_obtenue: number;
+    en_cours_de_certification: number;
+    avec_examen_termine: number;
+    avec_demande_certification_en_attente: number;
+    avec_demande_examen_en_attente: number;
+    meilleures_progressions: AdminStudentRow[];
+    performance_table: AdminStudentRow[];
+  };
+  demandes: {
+    certifications: { total: number; en_attente: number; acceptee: number; refusee: number; distribution: AdminStatItem[] };
+    examens: { total: number; en_attente: number; acceptee: number; refusee: number; distribution: AdminStatItem[] };
+  };
+  limitations: string[];
+}
+
+// Notifications (US24)
+export type TypeNotification = 'demande_acceptee' | 'demande_refusee' | 'demande_statut'
+  | 'commentaire_admin' | 'nouvelle_demande_examen' | 'autre';
+
+export interface Notification {
+  id: number;
+  audience: 'student' | 'admin';
+  type: TypeNotification;
+  type_label: string;
+  titre: string;
+  message: string;
+  demande: number | null;
+  demande_id: number | null;
+  demande_reference: string | null;
+  demande_statut: string | null;
+  student_name: string | null;
+  certification_nom: string | null;
+  action_url: string | null;
+  date_creation: string;
+  lue: boolean;
+  date_lecture: string | null;
+}
+
+export interface NotificationsResponse {
+  count: number;
+  unread_count: number;
+  results: Notification[];
+}
+
 // Admin mock exams
 export interface AdminOption { id?: number | null; texte: string; est_correcte: boolean; position?: number }
 export interface AdminQuestion { id?: number | null; texte: string; theme: string; explication: string | null; position?: number; options: AdminOption[] }
