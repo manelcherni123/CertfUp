@@ -1,0 +1,40 @@
+// ---------------------------------------------------------------------------
+// Mouvement : discret, élégant, désactivé par prefers-reduced-motion (règle globale)
+// ---------------------------------------------------------------------------
+@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes draw-rule { from { width: 0; } to { width: 72px; } }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes gold-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-gold) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-gold) 22%, transparent); } }
+
+// Apparition au défilement (navigateurs compatibles ; ignoré sinon)
+@supports (animation-timeline: view()) {
+  .card:not(.appear), .shortcut, .tile, .cc {
+    animation: rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+// Transition entre pages
+::view-transition-old(root) { animation: 160ms var(--ease) both vt-out; }
+::view-transition-new(root) { animation: 280ms var(--ease) both vt-in; }
+
+// Filet doré qui se dessine sous les grands titres d'accueil
+.hero h1::after {
+  content: ''; display: block; height: 3px; width: 72px; margin-top: 12px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--c-gold), transparent);
+  animation: draw-rule 900ms var(--ease) 200ms both;
+}
+
+// Boutons : lueur dorée au survol
+.mat-mdc-unelevated-button:not(:disabled):hover { box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--c-gold) 80%, transparent); }
+
+// Icônes des statistiques et raccourcis : petit rebond
+.stat:hover .stat__icon, .shortcut:hover .shortcut__icon { animation: gold-pulse 1.2s ease-in-out infinite; }
+.stat__icon, .shortcut__icon { transition: transform 260ms var(--ease); }
+.stat:hover .stat__icon, .shortcut:hover .shortcut__icon { transform: translateY(-2px) rotate(-4deg); }
+
+// Navigation : l'icône s'avance au survol
+.nav-link:hover .nav-link__icon { transform: translateX(2px) scale(1.08); }
+.nav-link__icon { transition: transform 220ms var(--ease), color 220ms; }

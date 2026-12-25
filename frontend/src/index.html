@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Certi-Up — Préparez vos certifications</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Certi-Up : catalogue des certifications TEK-UP, recommandations, planning de révision et examens blancs.">
+  <meta name="theme-color" content="#142B25">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <style>html{background:#f4eee0}html[data-theme='dark']{background:#101a17}</style>
+  <script>
+    // Applique le thème avant le rendu (évite le flash). Choix utilisateur > thème système.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('certiup_theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+  <noscript>Certi-Up nécessite JavaScript.</noscript>
+</body>
+</html>

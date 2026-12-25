@@ -1,0 +1,105 @@
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="shell" [class.collapsed]="collapsed()" [class.drawer-open]="drawerOpen()">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="sidebar__top">
+      <a [routerLink]="auth.homeUrl()" class="sidebar__brand" aria-label="Certi-Up, accueil">
+        <app-logo [wordmark]="!collapsed() || drawerOpen()" />
+      </a>
+      <button class="icon-btn hide-mobile" type="button" (click)="toggleCollapse()"
+        [matTooltip]="collapsed() ? 'Déplier le menu' : 'Replier le menu'" matTooltipPosition="right"
+        [attr.aria-label]="collapsed() ? 'Déplier le menu' : 'Replier le menu'" [attr.aria-expanded]="!collapsed()">
+        <span class="material-symbols-rounded">{{ collapsed() ? 'left_panel_open' : 'left_panel_close' }}</span>
+      </button>
+      <button class="icon-btn show-mobile" type="button" (click)="drawerOpen.set(false)" aria-label="Fermer le menu">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+
+    <hr class="sidebar__rule" aria-hidden="true" />
+
+    @if (auth.currentUser(); as u) {
+      <a routerLink="/profil" class="sidebar__user">
+        <app-avatar [first]="u.first_name" [last]="u.last_name" [styleIndex]="u.avatar_style" [size]="40" />
+        <span class="sidebar__who">
+          <strong>{{ u.first_name }} {{ u.last_name }}</strong>
+          <span>{{ u.role_label || (u.role === 'admin' ? 'Administrateur' : 'Étudiant') }}</span>
+        </span>
+      </a>
+    }
+
+    <nav class="sidebar__nav">
+      @for (item of nav(); track item.link) {
+        <a [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }"
+          class="nav-link" [matTooltip]="collapsed() && !drawerOpen() ? item.label : ''" matTooltipPosition="right">
+          <span class="material-symbols-rounded nav-link__icon">{{ item.icon }}</span>
+          <span class="nav-link__label">{{ item.label }}</span>
+          @if (item.badge && item.badge() !== null && item.badge()! > 0) {
+            <span class="nav-link__badge" [attr.aria-label]="item.badge() + ' favoris'">{{ item.badge() }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <button type="button" class="nav-link logout" (click)="logout()"
+      [matTooltip]="collapsed() && !drawerOpen() ? 'Déconnexion' : ''" matTooltipPosition="right">
+      <span class="material-symbols-rounded nav-link__icon">logout</span>
+      <span class="nav-link__label">Déconnexion</span>
+    </button>
+    <p class="sidebar__motto">Stratégie · Savoir · Réussite</p>
+    <div class="sidebar__board" aria-hidden="true"></div>
+  </aside>
+  <div class="scrim" (click)="drawerOpen.set(false)" aria-hidden="true"></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn show-mobile" type="button" (click)="drawerOpen.set(true)" aria-label="Ouvrir le menu">
+        <span class="material-symbols-rounded">menu</span>
+      </button>
+      <div class="topbar__titles">
+        <nav aria-label="Fil d'Ariane" class="crumbs">
+          <a [routerLink]="auth.homeUrl()">Certi-Up</a>
+          @for (c of crumbs(); track c.label; let last = $last) {
+            <span class="material-symbols-rounded crumbs__sep" aria-hidden="true">chevron_right</span>
+            @if (c.link && !last) { <a [routerLink]="c.link">{{ c.label }}</a> } @else { <span [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span> }
+          }
+        </nav>
+        <div class="topbar__title">{{ title() }}</div>
+      </div>
+
+      <form class="search" role="search" (ngSubmit)="submitSearch()">
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
+        <label class="sr-only" for="topsearch">Rechercher une certification</label>
+        <input id="topsearch" name="q" [(ngModel)]="search" placeholder="Rechercher une certification, un code…" autocomplete="off" />
+      </form>
+
+      <button type="button" class="theme-btn" (click)="theme.toggle()" [class.dark]="theme.theme() === 'dark'"
+        [matTooltip]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'">
+        <span class="material-symbols-rounded icon-fill sun" aria-hidden="true">light_mode</span>
+        <span class="material-symbols-rounded icon-fill moon" aria-hidden="true">dark_mode</span>
+      </button>
+
+      @if (auth.currentUser(); as u) {
+        <button type="button" class="account-btn" [matMenuTriggerFor]="account" aria-label="Menu du compte">
+          <app-avatar [first]="u.first_name" [last]="u.last_name" [styleIndex]="u.avatar_style" [size]="36" />
+          <span class="material-symbols-rounded hide-mobile" aria-hidden="true">expand_more</span>
+        </button>
+        <mat-menu #account="matMenu" xPosition="before" class="account-menu">
+          <div class="menu-head" (click)="$event.stopPropagation()">
+            <strong>{{ u.first_name }} {{ u.last_name }}</strong><span>{{ u.email }}</span>
+          </div>
+          <a mat-menu-item routerLink="/profil"><span class="material-symbols-rounded">person</span>Mon profil</a>
+          <button mat-menu-item type="button" (click)="theme.toggle()">
+            <span class="material-symbols-rounded">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+            {{ theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre' }}
+          </button>
+          <button mat-menu-item type="button" (click)="logout()"><span class="material-symbols-rounded">logout</span>Se déconnecter</button>
+        </mat-menu>
+      }
+    </header>
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

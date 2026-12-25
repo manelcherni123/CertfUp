@@ -1,0 +1,164 @@
+// ============================================================================
+// Certi-Up — Design tokens (source unique, thèmes clair + sombre).
+// Identité « académie d'échecs » : Forest · Emerald · Burgundy · Ivory ·
+// Champagne Gold · Charcoal.
+//
+// Les NOMS de tokens historiques sont conservés pour ne rien casser :
+//   --c-royal  = action principale  (émeraude en clair, champagne en sombre)
+//   --c-teal   = accent doré        (or foncé en clair, or clair en sombre)
+//   --c-violet = accent bordeaux
+//   --c-deep   = couleur des titres (vert forêt)
+// ============================================================================
+
+@mixin light-tokens {
+  color-scheme: light;
+  // Brand
+  --c-forest: #142b25;
+  --c-emerald: #24483a;
+  --c-burgundy: #8f303a;
+  --c-ivory: #e9dfc9;
+  --c-gold: #c3a46a;            // décor, filets, icônes (jamais du texte en clair)
+  --c-charcoal: #242523;
+
+  --c-royal: #24483a;           // actions principales
+  --c-royal-hover: #142b25;
+  --c-royal-soft: #e1e9df;
+  --on-royal: #fbf8f0;          // texte posé sur --c-royal
+  --c-deep: #142b25;            // titres
+  --c-teal: #7a5c1e;            // or foncé : texte / icônes accent lisibles sur ivoire (≈5.6:1)
+  --c-teal-soft: #f1e6cc;
+  --c-violet: #8f303a;          // bordeaux
+  --c-violet-soft: #f4e2e1;
+  // Feedback
+  --c-success: #2f6b3f;
+  --c-success-soft: #dcebd9;
+  --c-warning: #9a5b0c;
+  --c-warning-soft: #f8e7c8;
+  --c-error: #b42318;
+  --c-error-soft: #fbe1dd;
+  // Surfaces & text
+  --bg: #f4eee0;                // ivoire clair
+  --bg-deep: #e9dfc9;
+  --surface: #fbf8f0;           // blanc cassé
+  --surface-2: #f6f1e4;
+  --surface-3: #ede5d1;
+  --sidebar: #142b25;           // vert forêt (identique en sombre, plus profond)
+  --text: #242523;              // charbon
+  --text-title: var(--c-deep);
+  --text-muted: #565a50;
+  --text-subtle: #6c6f63;
+  --border: #ddd3bb;
+  --border-strong: #c7ba9b;
+  --focus: #24483a;
+  // Sidebar (toujours sombre, dans les deux thèmes)
+  --sidebar-ink: #d8d2bf;
+  --sidebar-ink-strong: #f4eee0;
+  --sidebar-hover: rgba(233, 223, 201, 0.08);
+  --sidebar-active: rgba(195, 164, 106, 0.16);
+  --sidebar-border: rgba(233, 223, 201, 0.12);
+  --sidebar-accent: #c3a46a;
+  // Elevation (teintée vert, deux niveaux)
+  --shadow-1: 0 1px 2px rgba(20, 43, 37, 0.06), 0 2px 8px rgba(20, 43, 37, 0.05);
+  --shadow-2: 0 12px 30px -14px rgba(20, 43, 37, 0.35), 0 2px 6px rgba(20, 43, 37, 0.06);
+  --overlay: rgba(12, 21, 18, 0.5);
+  // Illustrations
+  --ill-a: #24483a;
+  --ill-b: #8f303a;
+  --ill-c: #c3a46a;
+  --ill-paper: #fbf8f0;
+  --ill-line: #cfc3a6;
+  --ill-soft: #e6dcc3;
+}
+
+@mixin dark-tokens {
+  color-scheme: dark;
+  --c-royal: #c3a46a;           // champagne : accent principal en sombre
+  --c-royal-hover: #d7bd87;
+  --c-royal-soft: rgba(195, 164, 106, 0.15);
+  --on-royal: #142b25;
+  --c-deep: #f4eee0;
+  --c-teal: #7fbf9f;            // émeraude clair : accent secondaire
+  --c-teal-soft: rgba(127, 191, 159, 0.14);
+  --c-violet: #e08a93;          // bordeaux éclairci (lisible sur #1b2923)
+  --c-violet-soft: rgba(224, 138, 147, 0.14);
+  --c-success: #7fcf9b;
+  --c-success-soft: rgba(127, 207, 155, 0.13);
+  --c-warning: #e8b45a;
+  --c-warning-soft: rgba(232, 180, 90, 0.14);
+  --c-error: #f08a80;
+  --c-error-soft: rgba(240, 138, 128, 0.14);
+  --bg: #101a17;
+  --bg-deep: #0c1512;
+  --surface: #1b2923;
+  --surface-2: #20312a;
+  --surface-3: #274037;
+  --sidebar: #0c1512;
+  --text: #e4dac4;              // ivoire
+  --text-title: #f4eee0;
+  --text-muted: #b5af9c;
+  --text-subtle: #8f9385;
+  --border: rgba(233, 223, 201, 0.12);
+  --border-strong: rgba(233, 223, 201, 0.24);
+  --focus: #d7bd87;
+  --sidebar-ink: #cfc9b6;
+  --sidebar-ink-strong: #f4eee0;
+  --sidebar-hover: rgba(233, 223, 201, 0.06);
+  --sidebar-active: rgba(195, 164, 106, 0.16);
+  --sidebar-border: rgba(233, 223, 201, 0.1);
+  --sidebar-accent: #c3a46a;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 16px 40px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(233, 223, 201, 0.07);
+  --overlay: rgba(4, 9, 7, 0.7);
+  --ill-a: #3f7a62;
+  --ill-b: #b4545e;
+  --ill-c: #c3a46a;
+  --ill-paper: #274037;
+  --ill-line: #3d5a4d;
+  --ill-soft: #223630;
+}
+
+:root {
+  --font-display: 'Playfair Display Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  // Type scale (1.2 minor third, 16px base)
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.44rem;
+  --fs-2xl: 1.728rem;
+  --fs-3xl: 2.25rem;
+  // Spacing (4px grid)
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  // Radii — légèrement arrondis
+  --r-xs: 4px;   // badges, chips
+  --r-sm: 6px;   // champs, boutons
+  --r-md: 10px;  // cartes
+  --r-lg: 16px;  // bannières, dialogues
+  --r-pill: 999px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 180ms;
+
+  // Domain palette — visuels et badges de certifications (tons joyaux désaturés)
+  --d-cloud: #3d6b86;
+  --d-ia_data: #6b4e7a;
+  --d-securite: #8f303a;
+  --d-reseaux: #2c6b58;
+  --d-developpement: #a0702f;
+  --d-devops: #3e7a4f;
+  --d-bases_de_donnees: #7a4a5c;
+  --d-gestion_projet: #8a6d2b;
+  --d-administration_systeme: #3d5a6c;
+  --d-gouvernance: #5c5e55;
+  --d-stockage: #2f6f73;
+  --d-telecom: #4f6b3a;
+}

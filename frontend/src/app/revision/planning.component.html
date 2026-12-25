@@ -1,0 +1,150 @@
+<div class="page">
+  @if (loading()) {
+    <div class="skeleton" style="height: 140px; border-radius: 20px"></div>
+  } @else if (error() && !summaries().length) {
+    <app-empty-state illustration="error" title="Le planning n'a pas pu être chargé" [text]="error()"><button mat-flat-button type="button" (click)="loadPlan()">Réessayer</button></app-empty-state>
+  } @else if (!summaries().length) {
+    <app-empty-state illustration="planning" title="Aucune certification en cours"
+      text="Votre planning de révision est généré dès que vous commencez une certification et indiquez vos jours disponibles.">
+      <a mat-flat-button routerLink="/recommandations">Voir mes recommandations</a><a mat-stroked-button routerLink="/certifications">Explorer le catalogue</a>
+    </app-empty-state>
+  } @else {
+    @if (summaries().length > 1) {
+      <nav class="switcher" aria-label="Certification">
+        @for (s of summaries(); track s.parcours_id) {
+          <a class="chip-toggle" [class.is-on]="s.parcours_id + '' === parcoursId()" [routerLink]="['/planning', s.parcours_id]">
+            <span class="material-symbols-rounded">{{ s.planning_id ? 'event_note' : 'event_busy' }}</span>{{ s.certification.nom }}</a>
+        }
+      </nav>
+    }
+
+    @if (current(); as c) {
+      <section class="head card">
+        <app-cert-visual size="mini" [domain]="c.certification.domaine" [provider]="c.certification.fournisseur" [code]="c.certification.code" />
+        <div class="head__text">
+          <h1>{{ c.certification.nom }}</h1>
+          <p class="muted">{{ c.certification.fournisseur }}@if (plan(); as p) {, du {{ p.date_debut | frDate }} au {{ p.date_fin_estimee | frDate }} (fin estimée)}</p>
+          @if (plan(); as p) {
+            <div class="row">
+              <span class="badge outline">Version {{ p.version }}</span>
+              <span class="badge outline">{{ p.volume_total_minutes | minutes }} au total</span>
+              <span class="badge" [class.warning]="p.source_volume === 'etudiant'" [class.success]="p.source_volume !== 'etudiant'">{{ p.source_volume_label }}</span>
+              @for (d of days(); track d) { <span class="badge teal">{{ joursLong[d] }}</span> }
+            </div>
+          }
+        </div>
+        @if (progression(); as pr) { <app-progress-ring [value]="pr.pourcentage" [size]="76" /> }
+        <div class="head__actions">
+          <button mat-stroked-button type="button" (click)="editAvailability()"><span class="material-symbols-rounded">event_available</span>Disponibilités</button>
+          @if (plan()) {
+            <button mat-stroked-button type="button" (click)="adapt()"><span class="material-symbols-rounded">tune</span>Adapter</button>
+            <button mat-button type="button" (click)="generate()" [disabled]="generating()"><span class="material-symbols-rounded">autorenew</span>Régénérer</button>
+          }
+        </div>
+      </section>
+
+      @if (loadingPlan()) {
+        <div class="skeleton" style="height: 320px; margin-top: 16px"></div>
+      } @else if (!plan()) {
+        <div class="noplan">
+          <app-empty-state illustration="planning" title="Aucun planning pour cette certification"
+            [text]="c.a_disponibilites ? 'Vos disponibilités sont enregistrées : générez votre planning personnalisé.' : 'Renseignez vos jours de révision, puis générez votre planning.'">
+            @if (!c.a_disponibilites) { <button mat-flat-button type="button" (click)="editAvailability()">Renseigner mes disponibilités</button> }
+            @else { <button mat-flat-button type="button" (click)="generate()" [disabled]="generating()">@if (generating()) {<span class="btn-spinner"></span>Génération…} @else {Générer mon planning}</button>
+              <button mat-stroked-button type="button" (click)="editAvailability()">Modifier mes disponibilités</button> }
+          </app-empty-state>
+          @if (genError(); as ge) {
+            <div class="callout warning" role="alert"><span class="material-symbols-rounded">info</span>
+              <div><strong>Le planning n'a pas été généré.</strong> {{ ge.detail }}
+                @if (ge.champs?.includes('volume_horaire_estime')) { <a href="" (click)="$event.preventDefault(); editAvailability()">Indiquer un volume estimé</a> }</div></div>
+          }
+        </div>
+      } @else if (plan(); as p) {
+        @for (w of p.avertissements; track w) { <div class="callout warning warn"><span class="material-symbols-rounded">info</span>{{ w }}</div> }
+
+        <div class="stats">
+          <div class="st"><strong>{{ p.statistiques.seances }}</strong><span>séances</span></div>
+          <div class="st"><strong>{{ p.statistiques.taches }}</strong><span>tâches</span></div>
+          <div class="st ok"><strong>{{ p.statistiques.terminee }}</strong><span>terminées</span></div>
+          <div class="st late"><strong>{{ p.statistiques.en_retard }}</strong><span>en retard</span></div>
+          <div class="st"><strong>{{ progression()?.minutes_terminees | minutes }}</strong><span>de travail réalisé</span></div>
+        </div>
+
+        <div class="toolbar row-between">
+          <mat-button-toggle-group hideSingleSelectionIndicator [value]="view()" (change)="view.set($event.value)" aria-label="Vue">
+            <mat-button-toggle value="semaine"><span class="material-symbols-rounded">view_week</span>Semaine</mat-button-toggle>
+            <mat-button-toggle value="chronologie"><span class="material-symbols-rounded">view_timeline</span>Chronologie</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (view() === 'semaine') {
+            <div class="weeknav">
+              <button mat-icon-button type="button" (click)="shiftWeek(-1)" aria-label="Semaine précédente"><span class="material-symbols-rounded">chevron_left</span></button>
+              <span class="weeknav__label">{{ weekLabel() }}</span>
+              <button mat-icon-button type="button" (click)="shiftWeek(1)" aria-label="Semaine suivante"><span class="material-symbols-rounded">chevron_right</span></button>
+              <button mat-button type="button" (click)="thisWeek()">Aujourd'hui</button>
+            </div>
+          }
+        </div>
+
+        @if (view() === 'semaine') {
+          <div class="week" role="list">
+            @for (d of week(); track d.date) {
+              <div class="wday" role="listitem" [class.today]="d.isToday" [class.empty]="!d.seances.length">
+                <div class="wday__head"><span>{{ d.label }}</span><strong>{{ d.dayNum }}</strong></div>
+                @for (s of d.seances; track s.id) {
+                  <div class="seance">
+                    <div class="seance__head"><span>Séance {{ s.ordre }}</span><span>{{ s.duree_estimee | minutes }}</span></div>
+                    @for (t of s.taches; track t.id) {
+                      <ng-container *ngTemplateOutlet="taskTpl; context: { $implicit: t, compact: true }" />
+                    }
+                  </div>
+                } @empty { <span class="wday__none">Repos</span> }
+              </div>
+            }
+          </div>
+          <p class="subtle weektotal">{{ weekMinutes() | minutes }} de révision planifiées cette semaine.</p>
+        } @else {
+          <ol class="timeline">
+            @for (g of timeline(); track g.date) {
+              <li class="tl" [class.past]="g.past" [class.today]="g.isToday">
+                <div class="tl__date"><span class="tl__dot"></span><strong>{{ g.date | frDate: 'day' }}</strong>@if (g.isToday) {<span class="badge royal">Aujourd'hui</span>}</div>
+                @for (s of g.seances; track s.id) {
+                  <div class="tl__seance card tight">
+                    <div class="row-between"><strong>{{ s.titre }}</strong><span class="subtle">{{ s.minutes_terminees | minutes }} / {{ s.duree_estimee | minutes }}</span></div>
+                    @if (s.description) { <p class="subtle">{{ s.description }}</p> }
+                    @for (t of s.taches; track t.id) { <ng-container *ngTemplateOutlet="taskTpl; context: { $implicit: t, compact: false }" /> }
+                  </div>
+                }
+              </li>
+            }
+          </ol>
+        }
+
+        @if (payload()?.historique_terminees?.length) {
+          <mat-expansion-panel class="history">
+            <mat-expansion-panel-header><mat-panel-title>Historique des versions précédentes</mat-panel-title>
+              <mat-panel-description>{{ payload()!.historique_terminees.length }} tâche(s) terminée(s) conservée(s)</mat-panel-description></mat-expansion-panel-header>
+            <ul class="hist">@for (t of payload()!.historique_terminees; track t.id) {
+              <li><span class="material-symbols-rounded">check_circle</span><span class="grow">{{ t.titre }}</span><span class="subtle">{{ t.date_realisation | frDate: 'time' }}</span></li> }</ul>
+            <p class="subtle">Versions : @for (v of payload()!.versions; track v.id) {<span class="badge outline">v{{ v.version }} {{ v.statut === 'actif' ? '(active)' : '' }}</span> }</p>
+          </mat-expansion-panel>
+        }
+      }
+    }
+  }
+</div>
+
+<ng-template #taskTpl let-t let-compact="compact">
+  <div class="task" [class.done]="t.statut === 'terminee'" [class.late]="t.statut_affiche === 'en_retard'" [class.running]="t.statut === 'en_cours'"
+    [class.compact]="compact" [class.pop]="justDone() === t.id">
+    <button type="button" class="check" role="checkbox" [attr.aria-checked]="t.statut === 'terminee'" [disabled]="busyTask() === t.id"
+      [attr.aria-label]="(t.statut === 'terminee' ? 'Rouvrir : ' : 'Terminer : ') + t.titre" (click)="toggleTask(t, $event)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    </button>
+    <button type="button" class="task__body" (click)="openTask(t)" [matTooltip]="compact ? t.titre : ''">
+      <span class="task__title">{{ t.titre }}</span>
+      <span class="task__meta"><span class="material-symbols-rounded">{{ taskIcon(t) }}</span>{{ t.duree_estimee | minutes }}
+        @if (t.statut_affiche === 'en_retard') { <span class="tag-late">En retard</span> }
+        @if (t.statut === 'en_cours') { <span class="tag-run">En cours</span> }</span>
+    </button>
+  </div>
+</ng-template>
