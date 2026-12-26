@@ -52,7 +52,7 @@ export class AuthService {
   accessToken(): string | null { return this.accessTokenSignal(); }
   refreshTokenRaw(): string | null { return read(REFRESH_KEY); }
 
-  homeUrl(): string { return '/tableau-de-bord'; }
+  homeUrl(): string { return this.isAdmin() ? '/admin' : '/tableau-de-bord'; }
 
   /** Rebuilds the user from the API at start-up (always fresh profile). */
   hydrate(): Observable<void> {
