@@ -13,9 +13,12 @@ import {
   CertificationSummary,
   Chapitre,
   CommencerResponse,
+  AdminDashboard,
+  Dashboard,
   DemandeExamen,
   Disponibilite,
   DisponibilitesPayload,
+  Encouragement,
   ExtractionProgramme,
   Eligibilite,
   ExamenEtudiant,
@@ -25,7 +28,14 @@ import {
   PlanningPayload,
   PlanningSummary,
   Progression,
+  AdminResultatsResponse,
+  DecisionResultatPayload,
+  EligibiliteResultat,
   RecommandationsResponse,
+  ResultatDeclare,
+  ResultatsResponse,
+  NotificationsResponse,
+  Notification,
   Ressource,
   StatutTache,
   Tache,
@@ -265,5 +275,102 @@ export class ExamRequestsService {
   }
   create(payload: { certification_id: number; date_souhaitee?: string | null; informations_complementaires?: string }): Observable<DemandeExamen> {
     return this.http.post<DemandeExamen>(`${API}/me/demandes-examen/`, payload);
+  }
+  adminList(statut?: string): Observable<{ statuts: { value: string; label: string }[]; count: number; results: DemandeExamen[] }> {
+    return this.http.get<{ statuts: { value: string; label: string }[]; count: number; results: DemandeExamen[] }>(
+      `${API}/admin/demandes-examen/`, { params: params({ statut }) });
+  }
+  adminDecision(id: number, payload: { statut: string; commentaire_administration?: string | null }): Observable<DemandeExamen> {
+    return this.http.patch<DemandeExamen>(`${API}/admin/demandes-examen/${id}/`, payload);
+  }
+}
+
+// ------------------------------------------------------------------- exam results
+@Injectable({ providedIn: 'root' })
+export class ResultsService {
+  private http = inject(HttpClient);
+  list(statut?: string): Observable<ResultatsResponse> {
+    return this.http.get<ResultatsResponse>(`${API}/me/resultats/`, { params: params({ statut }) });
+  }
+  eligibility(): Observable<EligibiliteResultat[]> {
+    return this.http.get<EligibiliteResultat[]>(`${API}/me/resultats/eligibilite/`);
+  }
+  create(payload: FormData): Observable<ResultatDeclare> {
+    return this.http.post<ResultatDeclare>(`${API}/me/resultats/`, payload);
+  }
+  justificatif(admin: boolean, id: number, download = false): Observable<Blob> {
+    const prefix = admin ? 'admin/resultats' : 'me/resultats';
+    return this.http.get(`${API}/${prefix}/${id}/justificatif/`, {
+      responseType: 'blob',
+      params: download ? params({ download: '1' }) : undefined,
+    });
+  }
+  adminList(filters: { statut?: string; issue?: string; q?: string } = {}): Observable<AdminResultatsResponse> {
+    return this.http.get<AdminResultatsResponse>(`${API}/admin/resultats/`, {
+      params: params(filters),
+    });
+  }
+  adminDecision(id: number, payload: DecisionResultatPayload): Observable<ResultatDeclare> {
+    return this.http.patch<ResultatDeclare>(`${API}/admin/resultats/${id}/valider/`, payload);
+  }
+}
+
+// --------------------------------------------------------------------- dashboard
+@Injectable({ providedIn: 'root' })
+export class DashboardService {
+  private http = inject(HttpClient);
+  get(): Observable<Dashboard> {
+    return this.http.get<Dashboard>(`${API}/me/tableau-de-bord/`);
+  }
+  admin(): Observable<AdminDashboard> {
+    return this.http.get<AdminDashboard>(`${API}/admin/tableau-de-bord/`);
+  }
+  encouragement(): Observable<Encouragement> {
+    return this.http.get<Encouragement>(`${API}/me/encouragement/`);
+  }
+  regenerateEncouragement(): Observable<Encouragement> {
+    return this.http.post<Encouragement>(`${API}/me/encouragement/regenerer/`, {});
+  }
+}
+
+// ------------------------------------------------------------------ notifications
+@Injectable({ providedIn: 'root' })
+export class NotificationsService {
+  private http = inject(HttpClient);
+  /** Unread count shared with the topbar bell and the notifications page. */
+  readonly unreadCount = signal<number | null>(null);
+
+  setUnreadCount(n: number): void { this.unreadCount.set(n); }
+  adjustUnreadCount(delta: number): void {
+    this.unreadCount.update((c) => c === null ? c : Math.max(0, c + delta));
+  }
+
+  list(filters: { lue?: boolean; type?: string } = {}): Observable<NotificationsResponse> {
+    return this.http.get<NotificationsResponse>(`${API}/me/notifications/`, {
+      params: params({ lue: filters.lue === undefined ? undefined : String(filters.lue).toLowerCase(),
+                       type: filters.type }),
+    }).pipe(tap((r) => this.unreadCount.set(r.unread_count)));
+  }
+  count(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`${API}/me/notifications/non-lues/`).pipe(
+      tap((r) => this.unreadCount.set(r.count)));
+  }
+  get(id: number): Observable<Notification> {
+    return this.http.get<Notification>(`${API}/me/notifications/${id}/`);
+  }
+  markRead(id: number, lue = true): Observable<Notification> {
+    return this.http.patch<Notification>(`${API}/me/notifications/${id}/`, { lue });
+  }
+  markAllRead(): Observable<{ modifiees: number; unread_count: number }> {
+    return this.http.post<{ modifiees: number; unread_count: number }>(
+      `${API}/me/notifications/marquer-toutes-lues/`, {}).pipe(
+      tap((r) => this.unreadCount.set(r.unread_count)));
+  }
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/me/notifications/${id}/`);
+  }
+  deleteAll(): Observable<{ supprimees: number; unread_count: number }> {
+    return this.http.delete<{ supprimees: number; unread_count: number }>(`${API}/me/notifications/tout-supprimer/`).pipe(
+      tap((r) => this.unreadCount.set(r.unread_count)));
   }
 }

@@ -23,8 +23,7 @@ const STEPS = ['soumise', 'en_attente', 'en_cours_traitement', 'decision'];
     <div class="page">
       <header class="page-head">
         <div class="page-head__text"><h1>Mes demandes d'examen</h1>
-          <p class="page-head__lead">Demandez le passage de l'examen officiel d'une certification en cours et suivez son statut réel.
-            Le traitement par l'administration sera disponible au Sprint 3 : aucun statut n'est simulé.</p></div>
+          <p class="page-head__lead">Demandez le passage de l'examen officiel d'une certification en cours et suivez la décision réelle de l'administration.</p></div>
         <div class="page-head__actions"><button mat-flat-button type="button" (click)="create()"><span class="material-symbols-rounded">add</span>Nouvelle demande</button></div>
       </header>
 

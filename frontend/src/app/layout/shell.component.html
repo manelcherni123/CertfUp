@@ -34,7 +34,7 @@
           <span class="material-symbols-rounded nav-link__icon">{{ item.icon }}</span>
           <span class="nav-link__label">{{ item.label }}</span>
           @if (item.badge && item.badge() !== null && item.badge()! > 0) {
-            <span class="nav-link__badge" [attr.aria-label]="item.badge() + ' favoris'">{{ item.badge() }}</span>
+            <span class="nav-link__badge" [attr.aria-label]="item.badge() + ' ' + (item.badgeLabel || 'favoris')">{{ item.badge() }}</span>
           }
         </a>
       }
@@ -72,6 +72,50 @@
         <input id="topsearch" name="q" [(ngModel)]="search" placeholder="Rechercher une certification, un code…" autocomplete="off" />
       </form>
 
+      <button type="button" class="bell-btn" [matMenuTriggerFor]="notifMenu" #notifTrigger="matMenuTrigger"
+        (menuOpened)="loadNotificationPreview()"
+        [matTooltip]="(notifications.unreadCount() ?? 0) + ' notification(s) non lue(s)'"
+        [attr.aria-label]="'Notifications' + ((notifications.unreadCount() ?? 0) > 0 ? ', ' + notifications.unreadCount() + ' non lues' : '')"
+        [attr.aria-expanded]="notifTrigger.menuOpen">
+        <span class="material-symbols-rounded" aria-hidden="true">notifications</span>
+        @if ((notifications.unreadCount() ?? 0) > 0) {
+          <span class="bell-btn__badge" aria-hidden="true">{{ (notifications.unreadCount() ?? 0) > 9 ? '9+' : (notifications.unreadCount() ?? 0) }}</span>
+        }
+      </button>
+
+      <mat-menu #notifMenu="matMenu" xPosition="before" class="notif-menu">
+        <div class="notif-menu__head" (click)="$event.stopPropagation()">
+          <strong>Notifications</strong>
+          @if ((notifications.unreadCount() ?? 0) > 0) {
+            <span class="badge royal">{{ notifications.unreadCount() }} non lue(s)</span>
+          }
+        </div>
+        <div class="notif-menu__list">
+          @if (previewLoading()) {
+            <div class="notif-menu__state"><span class="btn-spinner"></span>Chargement…</div>
+          } @else if (previewError()) {
+            <div class="notif-menu__state error">{{ previewError() }}</div>
+          } @else if (!previewNotifications().length) {
+            <div class="notif-menu__state">Aucune notification pour le moment.</div>
+          } @else {
+            @for (n of previewNotifications(); track n.id) {
+              <button mat-menu-item type="button" class="notif-menu__item" [class.unread]="!n.lue"
+                (click)="openNotification(n, notifTrigger)">
+                <span class="notif-menu__icon" [class]="tones[n.type] || 'royal'">
+                  <span class="material-symbols-rounded">{{ icons[n.type] || 'notifications' }}</span>
+                </span>
+                <span class="notif-menu__body">
+                  <strong>{{ n.titre }}</strong>
+                  <span class="notif-menu__msg">{{ n.message }}</span>
+                  <span class="notif-menu__meta">{{ n.date_creation | frDate: 'time' }}</span>
+                </span>
+              </button>
+            }
+          }
+        </div>
+        <a mat-menu-item routerLink="/notifications" class="notif-menu__all">Voir tout</a>
+      </mat-menu>
+
       <button type="button" class="theme-btn" (click)="theme.toggle()" [class.dark]="theme.theme() === 'dark'"
         [matTooltip]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
         [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'">
@@ -101,5 +145,6 @@
     <main id="main" tabindex="-1">
       <router-outlet />
     </main>
+    @if (auth.isStudent()) { <app-chatbot /> }
   </div>
 </div>

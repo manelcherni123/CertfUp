@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from journey.models import ParcoursCertification
 
-from .models import STATUTS_OUVERTS, DemandeExamen, HistoriqueStatutDemande
+from .models import STATUTS_DEMANDE, STATUTS_OUVERTS, DemandeExamen, HistoriqueStatutDemande
 
 
 class DemandeError(Exception):
@@ -60,8 +60,24 @@ def creer_demande(student, certification_id, date_souhaitee=None, informations=N
     )
     demande.reference = make_reference(demande)
     demande.save(update_fields=["reference"])
+    from notifications.services import notifier_nouvelle_demande
+
+    notifier_nouvelle_demande(demande)
     HistoriqueStatutDemande.objects.create(
         demande=demande, ancien_statut=None, nouveau_statut="soumise",
         commentaire="Demande créée par l'étudiant.",
     )
+    return demande
+
+
+@transaction.atomic
+def changer_statut_demande(demande, nouveau_statut, commentaire=None):
+    """Traite une demande côté administration ; les signaux créent historique et notification."""
+    if nouveau_statut not in [code for code, _label in STATUTS_DEMANDE]:
+        raise DemandeError("Statut invalide.", 400, "statut")
+    if commentaire is not None:
+        demande.commentaire_administration = (commentaire or "").strip() or None
+    demande.statut = nouveau_statut
+    demande.save()
+    demande.refresh_from_db()
     return demande

@@ -2,25 +2,35 @@ import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
-import { FavoritesService } from '../core/services/api.services';
+import { ChatbotComponent } from '../chatbot/chatbot.component';
+import { Notification } from '../core/models/models';
+import { FavoritesService, NotificationsService } from '../core/services/api.services';
 import { AuthService } from '../core/services/auth.service';
 import { DialogService } from '../core/services/dialog.service';
 import { ThemeService } from '../core/services/theme.service';
+import { apiError } from '../core/utils/format';
 import { AvatarComponent } from '../shared/components/avatar.component';
 import { LogoComponent } from '../shared/components/logo.component';
+import { FrDatePipe } from '../shared/pipes/format.pipes';
+import {
+  NOTIFICATION_ICONS,
+  NOTIFICATION_TONES,
+  NotificationDetailComponent,
+} from '../notifications/notification-detail.component';
 
-interface NavItem { label: string; icon: string; link: string; exact?: boolean; badge?: () => number | null }
+interface NavItem { label: string; icon: string; link: string; exact?: boolean; badge?: () => number | null; badgeLabel?: string }
 interface Crumb { label: string; link?: string }
 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatTooltipModule, MatButtonModule, FormsModule, LogoComponent, AvatarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatTooltipModule, MatButtonModule,
+            FormsModule, LogoComponent, AvatarComponent, FrDatePipe, ChatbotComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
@@ -28,6 +38,7 @@ export class ShellComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private favorites = inject(FavoritesService);
+  readonly notifications = inject(NotificationsService);
   private dialog = inject(DialogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -36,9 +47,16 @@ export class ShellComponent {
   readonly drawerOpen = signal(false);
   readonly crumbs = signal<Crumb[]>([]);
   readonly title = signal('');
+  readonly preview = signal<Notification[]>([]);
+  readonly previewLoading = signal(false);
+  readonly previewError = signal('');
+  readonly previewNotifications = computed(() => this.preview().slice(0, 6));
+  readonly icons = NOTIFICATION_ICONS;
+  readonly tones = NOTIFICATION_TONES;
   search = '';
 
   private readonly studentNav: NavItem[] = [
+    { label: 'Tableau de bord', icon: 'dashboard', link: '/tableau-de-bord', exact: true },
     { label: 'Accueil', icon: 'home', link: '/accueil', exact: true },
     { label: 'Mon profil', icon: 'person', link: '/profil' },
     { label: 'Catalogue', icon: 'library_books', link: '/certifications' },
@@ -48,11 +66,19 @@ export class ShellComponent {
     { label: 'Mon planning', icon: 'calendar_month', link: '/planning' },
     { label: 'Mes examens blancs', icon: 'quiz', link: '/examens' },
     { label: "Mes demandes d'examen", icon: 'outgoing_mail', link: '/demandes' },
+    { label: 'Mes résultats', icon: 'verified', link: '/resultats' },
+    { label: 'Notifications', icon: 'notifications', link: '/notifications',
+      badge: () => this.notifications.unreadCount(), badgeLabel: 'notifications non lues' },
   ];
   private readonly adminNav: NavItem[] = [
+    { label: 'Tableau de bord', icon: 'dashboard', link: '/tableau-de-bord', exact: true },
     { label: 'Accueil', icon: 'space_dashboard', link: '/admin', exact: true },
     { label: 'Certifications', icon: 'workspace_premium', link: '/admin/certifications' },
     { label: 'Examens blancs', icon: 'quiz', link: '/admin/examens-blancs' },
+    { label: "Demandes d'examen", icon: 'fact_check', link: '/admin/demandes' },
+    { label: 'Résultats déclarés', icon: 'verified_user', link: '/admin/resultats' },
+    { label: 'Notifications', icon: 'notifications', link: '/notifications',
+      badge: () => this.notifications.unreadCount(), badgeLabel: 'notifications non lues' },
     { label: 'Mon profil', icon: 'person', link: '/profil' },
   ];
   readonly nav = computed(() => (this.auth.isAdmin() ? this.adminNav : this.studentNav));
@@ -62,10 +88,41 @@ export class ShellComponent {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(destroyRef)).subscribe(() => {
       this.drawerOpen.set(false);
       this.updateCrumbs();
+      this.refreshNotifications();
       document.getElementById('main')?.focus({ preventScroll: true });
     });
     this.updateCrumbs();
     if (this.auth.isStudent()) this.favorites.list().subscribe({ error: () => undefined });
+    this.refreshNotifications();
+  }
+
+  private refreshNotifications(): void {
+    this.notifications.count().subscribe({ error: () => undefined });
+  }
+
+  loadNotificationPreview(): void {
+    this.previewLoading.set(true);
+    this.previewError.set('');
+    this.notifications.list().subscribe({
+      next: (r) => {
+        this.preview.set(r.results);
+        this.previewLoading.set(false);
+      },
+      error: (e) => {
+        this.previewError.set(apiError(e, 'Chargement des notifications impossible.'));
+        this.previewLoading.set(false);
+      },
+    });
+  }
+
+  openNotification(n: Notification, trigger: MatMenuTrigger): void {
+    trigger.closeMenu();
+    if (!n.lue) {
+      this.notifications.adjustUnreadCount(-1);
+      this.preview.update((list) => list.map((item) => item.id === n.id ? { ...item, lue: true } : item));
+      this.notifications.markRead(n.id).subscribe({ error: () => undefined });
+    }
+    this.dialog.open(NotificationDetailComponent, n, { width: '520px' });
   }
 
   private readCollapsed(): boolean {
@@ -103,7 +160,12 @@ export class ShellComponent {
       title: 'Se déconnecter ?',
       message: 'Vous devrez saisir à nouveau votre email et votre mot de passe. Votre thème est conservé.',
       icon: 'logout', tone: 'warning', confirmLabel: 'Se déconnecter',
-    }).subscribe((ok) => { if (ok) this.auth.logout(); });
+    }).subscribe((ok) => {
+      if (ok) {
+        this.notifications.setUnreadCount(0);
+        this.auth.logout();
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')

@@ -5,12 +5,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsStudentRole
+from accounts.permissions import IsAdminRole, IsStudentRole
 from exams.models import TentativeExamen
 
 from .models import STATUTS_DEMANDE, DemandeExamen
-from .serializers import DemandeCreateSerializer, DemandeSerializer
-from .services import DemandeError, creer_demande, eligible_parcours
+from .serializers import AdminDemandeSerializer, DemandeCreateSerializer, DemandeSerializer
+from .services import DemandeError, changer_statut_demande, creer_demande, eligible_parcours
 
 
 class MesDemandesView(APIView):
@@ -89,3 +89,44 @@ class EligibiliteView(APIView):
                 ),
             })
         return Response(items)
+
+
+class AdminDemandesView(APIView):
+    """US18 — consultation et traitement administratif des demandes."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        qs = DemandeExamen.objects.all().select_related(
+            "student", "certification"
+        ).prefetch_related("historique")
+        statut = request.query_params.get("statut")
+        if statut:
+            qs = qs.filter(statut=statut)
+        return Response({
+            "statuts": [{"value": v, "label": label} for v, label in STATUTS_DEMANDE],
+            "count": qs.count(),
+            "results": AdminDemandeSerializer(qs, many=True).data,
+        })
+
+
+class AdminDemandeDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def patch(self, request, pk):
+        try:
+            demande = DemandeExamen.objects.get(pk=pk)
+        except (DemandeExamen.DoesNotExist, ValueError, TypeError):
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        statut = request.data.get("statut")
+        if statut is None:
+            statut = demande.statut
+        commentaire = request.data.get("commentaire_administration")
+        try:
+            changer_statut_demande(demande, statut, commentaire)
+        except DemandeError as exc:
+            body = {"detail": exc.message}
+            if exc.field:
+                body[exc.field] = [exc.message]
+            return Response(body, status=exc.status_code)
+        return Response(AdminDemandeSerializer(demande).data)
