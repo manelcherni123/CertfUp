@@ -1,0 +1,67 @@
+<section class="discussion" aria-labelledby="discussion-title">
+  <header class="discussion__head">
+    <div>
+      <h2 id="discussion-title">Discussion : {{ certificationName() }}</h2>
+      <p class="muted">Espace commun aux étudiants et aux administrateurs.</p>
+    </div>
+    <button mat-stroked-button type="button" (click)="refresh()" [disabled]="refreshing()">
+      <span class="material-symbols-rounded" aria-hidden="true">refresh</span>Actualiser
+    </button>
+  </header>
+
+  @if (loadError()) {
+    <p class="error" role="alert">{{ loadError() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="skeleton" style="height: 220px; border-radius: var(--r-md)"></div>
+  } @else if (messages().length) {
+    <div class="list" #list tabindex="0" role="log" aria-label="Messages de la discussion">
+      @if (hasOlder()) {
+        <button mat-button type="button" class="older" (click)="loadOlder()" [disabled]="loadingOlder()">Afficher les messages précédents</button>
+      }
+      @for (m of messages(); track m.id) {
+        <article class="msg" [class.msg--own]="m.est_moi" [class.msg--admin]="m.auteur.role === 'admin'">
+          <header class="msg__meta">
+            <strong>{{ m.auteur.nom }}</strong>
+            @if (m.est_moi) { <span class="subtle">(vous)</span> }
+            <span class="badge" [class.violet]="m.auteur.role === 'admin'" [class.royal]="m.auteur.role !== 'admin'">
+              <span class="material-symbols-rounded" aria-hidden="true">{{ m.auteur.role === 'admin' ? 'shield_person' : 'school' }}</span>{{ m.auteur.role_label }}
+            </span>
+            <time class="subtle" [attr.datetime]="m.date_publication">{{ m.date_publication | date: 'dd/MM/yyyy, HH:mm' }}</time>
+          </header>
+          @if (m.citation; as q) {
+            <blockquote class="quote"><strong>{{ q.nom }}</strong><span>{{ q.extrait }}</span></blockquote>
+          }
+          <p class="msg__text">{{ m.contenu }}</p>
+          <button type="button" class="msg__reply" (click)="reply(m)" [attr.aria-label]="'Répondre à ' + m.auteur.nom">
+            <span class="material-symbols-rounded" aria-hidden="true">reply</span>Répondre
+          </button>
+        </article>
+      }
+    </div>
+  } @else if (!loadError()) {
+    <p class="empty">Aucun message pour le moment. Lancez la discussion.</p>
+  }
+
+  <div class="composer">
+    @if (replyTo(); as r) {
+      <div class="replying">
+        <blockquote class="quote"><strong>Réponse à {{ r.auteur.nom }}</strong><span>{{ r.contenu }}</span></blockquote>
+        <button mat-button type="button" (click)="replyTo.set(null)">Annuler</button>
+      </div>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Votre message</mat-label>
+      <textarea #input matInput rows="3" [maxlength]="maxLength" [ngModel]="draft" (ngModelChange)="onDraftChange($event)"
+        (keydown.control.enter)="send($event)" (keydown.meta.enter)="send($event)"></textarea>
+      <mat-hint>Ctrl + Entrée pour envoyer</mat-hint>
+      <mat-hint align="end">{{ draft.length }} / {{ maxLength }}</mat-hint>
+    </mat-form-field>
+    @if (sendError()) { <p class="error" role="alert">{{ sendError() }}</p> }
+    <button mat-flat-button type="button" class="composer__send" (click)="send()" [disabled]="!draft.trim() || sending()">
+      @if (sending()) { <span class="btn-spinner" aria-hidden="true"></span> } @else { <span class="material-symbols-rounded" aria-hidden="true">send</span> }
+      Envoyer
+    </button>
+  </div>
+</section>
