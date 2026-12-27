@@ -74,7 +74,7 @@ import { StartCertificationDialogComponent } from './start-certification-dialog.
 
         <section class="section">
           <div class="section__head"><h2>Obtenues</h2><span class="badge success">{{ obtenues().length }}</span></div>
-          @if (!obtenues().length) { <p class="muted">Aucune certification obtenue pour le moment. La déclaration des résultats officiels sera disponible au Sprint 3.</p> }
+          @if (!obtenues().length) { <p class="muted">Aucune certification obtenue pour le moment. Déclarez votre résultat d'examen depuis <a routerLink="/resultats">Mes résultats</a> pour le faire valider.</p> }
           <div class="obtained">
             @for (p of obtenues(); track p.id) {
               <article class="medal appear">

@@ -76,6 +76,7 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
             data=data,
             headers={
                 "Content-Type": "application/json",
+                "User-Agent": "CertiUp/1.0",
                 "Authorization": f"Bearer {cfg['api_key']}",
             },
             method="POST",
@@ -132,7 +133,8 @@ def chat_json(system: str, user: str, *, temperature: float = 0.1, max_tokens: i
     return parsed
 
 
-def chat_text(system: str, user: str, *, temperature: float = 0.4, max_tokens: int = 800) -> str:
+def chat_text(system: str, user: str, *, temperature: float = 0.4, max_tokens: int = 800,
+              timeout: int | None = None) -> str:
     cfg = _settings()
     if not cfg["api_key"]:
         raise LLMNotConfigured("OPENAI_API_KEY non définie.")
@@ -151,14 +153,66 @@ def chat_text(system: str, user: str, *, temperature: float = 0.4, max_tokens: i
         data=data,
         headers={
             "Content-Type": "application/json",
+            "User-Agent": "CertiUp/1.0",
             "Authorization": f"Bearer {cfg['api_key']}",
         },
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=cfg["timeout"]) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or cfg["timeout"]) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         return (body["choices"][0]["message"]["content"] or "").strip()
     except Exception as exc:
         logger.warning("chat_text failed: %s", exc)
+        raise LLMError(str(exc)) from exc
+
+
+def chat_text_stream(system: str, user: str, *, temperature: float = 0.3, max_tokens: int = 300,
+                     timeout: int | None = None):
+    """Yield text chunks as they arrive from an OpenAI-compatible SSE stream."""
+    cfg = _settings()
+    if not cfg["api_key"]:
+        raise LLMNotConfigured("OPENAI_API_KEY non définie.")
+    payload = {
+        "model": cfg["model"],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{cfg['base_url']}/chat/completions",
+        data=data,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "User-Agent": "CertiUp/1.0",
+            "Authorization": f"Bearer {cfg['api_key']}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout or cfg["timeout"]) as resp:
+            for raw in resp:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if not chunk or chunk == "[DONE]":
+                    if chunk == "[DONE]":
+                        break
+                    continue
+                try:
+                    body = json.loads(chunk)
+                    delta = body["choices"][0]["delta"].get("content") or ""
+                except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                    continue
+                if delta:
+                    yield delta
+    except Exception as exc:
+        logger.warning("chat_text_stream failed: %s", exc)
         raise LLMError(str(exc)) from exc

@@ -46,7 +46,14 @@ INSTALLED_APPS = [
     "recommendations",
     "revision_plans",
     "exam_requests",
+<<<<<<< HEAD
     "discussions"
+=======
+    "results",
+    "notifications",
+    "dashboard",
+    "chatbot",
+>>>>>>> origin/main
 ]
 
 MIDDLEWARE = [
@@ -105,6 +112,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------------------------------------------
@@ -142,6 +154,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": (),
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",
+        "chatbot": "15/min",
     },
 }
 

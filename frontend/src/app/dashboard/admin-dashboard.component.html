@@ -1,0 +1,245 @@
+<div class="page">
+  <header class="dash-head">
+    <div>
+      <p class="dash-head__date">Vue plateforme · mis à jour le {{ data()?.generated_at | frDate: 'time' }}</p>
+      <h1>Tableau de bord administrateur</h1>
+      <p class="page-head__lead">Pilotez les étudiants, les certifications, les examens blancs et les demandes en temps réel.</p>
+    </div>
+    <div class="page-head__actions">
+      <a mat-stroked-button routerLink="/admin/demandes"><span class="material-symbols-rounded">fact_check</span>Traiter les demandes</a>
+      <a mat-flat-button routerLink="/notifications">
+        <span class="material-symbols-rounded">notifications</span>Notifications
+        @if ((data()?.general.unread_admin_notifications ?? 0) > 0) {
+          <span class="badge gold">{{ data()?.general.unread_admin_notifications }}</span>
+        }
+      </a>
+    </div>
+  </header>
+
+  <nav class="subnav" aria-label="Sections du tableau de bord">
+    <a href="#general">Général</a>
+    <a href="#certifications">Certifications</a>
+    <a href="#examens">Examens & réussite</a>
+    <a href="#etudiants">Étudiants</a>
+    <a href="#demandes">Demandes</a>
+    <a href="#methodologie">Méthodologie</a>
+  </nav>
+
+  @if (error()) {
+    <div class="callout error"><span class="material-symbols-rounded">error</span>{{ error() }}
+      <button mat-button type="button" (click)="load()">Réessayer</button></div>
+  }
+
+  @if (loading()) {
+    <section class="stats" aria-label="Statistiques générales">
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) { <div class="skeleton stat-sk"></div> }
+    </section>
+    <div class="skeleton" style="height:280px;margin-bottom:16px"></div>
+    <div class="skeleton" style="height:320px"></div>
+  } @else if (data(); as d) {
+    <section id="general" class="anchor-section" aria-label="Statistiques générales">
+      <h2 class="section-title">Statistiques générales</h2>
+      <div class="stats">
+        <div class="stat appear"><span class="stat__icon royal"><span class="material-symbols-rounded">groups</span></span>
+          <strong class="stat__value">{{ d.general.total_students | nr }}</strong><span class="stat__label">Étudiants inscrits</span></div>
+        <div class="stat appear"><span class="stat__icon teal"><span class="material-symbols-rounded">person_check</span></span>
+          <strong class="stat__value">{{ d.general.active_students | nr }}</strong><span class="stat__label">Comptes actifs</span></div>
+        <div class="stat appear"><span class="stat__icon violet"><span class="material-symbols-rounded">workspace_premium</span></span>
+          <strong class="stat__value">{{ d.general.total_certifications | nr }}</strong><span class="stat__label">Certifications au catalogue</span></div>
+        <div class="stat appear"><span class="stat__icon success"><span class="material-symbols-rounded">check_circle</span></span>
+          <strong class="stat__value">{{ d.general.active_certifications | nr }}</strong><span class="stat__label">Certifications actives</span></div>
+        <div class="stat appear"><span class="stat__icon rose"><span class="material-symbols-rounded">block</span></span>
+          <strong class="stat__value">{{ d.general.inactive_certifications | nr }}</strong><span class="stat__label">Certifications inactives</span></div>
+        <div class="stat appear"><span class="stat__icon royal"><span class="material-symbols-rounded">route</span></span>
+          <strong class="stat__value">{{ d.general.total_certification_requests | nr }}</strong><span class="stat__label">Parcours / demandes de certification</span></div>
+        <div class="stat appear"><span class="stat__icon gold"><span class="material-symbols-rounded">outgoing_mail</span></span>
+          <strong class="stat__value">{{ d.general.total_exam_requests | nr }}</strong><span class="stat__label">Demandes d'examen</span></div>
+        <div class="stat appear"><span class="stat__icon violet"><span class="material-symbols-rounded">quiz</span></span>
+          <strong class="stat__value">{{ d.general.completed_mock_exams | nr }}</strong><span class="stat__label">Examens blancs terminés</span></div>
+      </div>
+    </section>
+
+    <section id="certifications" class="anchor-section" aria-label="Statistiques des certifications">
+      <div class="row-between"><h2 class="section-title">Certifications</h2><span class="subtle">{{ d.certifications.definition_taux_reussite }}</span></div>
+      <div class="chart-grid">
+        <div class="card"><app-bar-chart title="Étudiants par certification (top 5)" [items]="certsPerCert()" primaryLabel="inscrits" /></div>
+        <div class="card"><app-donut-chart title="Répartition des statuts de parcours" [items]="certStatusDonut()" /></div>
+        <div class="card"><app-bar-chart title="Obtenues vs en cours" [items]="obtainedVsProgress()"
+          primaryLabel="obtenues" secondaryLabel="en cours" /></div>
+        <div class="card">
+          <h3>Classement des certifications</h3>
+          <div class="ranking">
+            <div><h4>Les plus populaires</h4>
+              <ol>@for (c of d.certifications.plus_populaires; track c.id) {
+                <li><span class="badge royal">{{ c.code }}</span><span class="grow">{{ c.nom }}</span>
+                  <strong>{{ c.total_etudiants }}</strong><span class="subtle">· {{ c.taux_reussite | pct }} réussite</span></li>
+              } @empty { <li class="subtle">Aucune certification</li> }</ol>
+            </div>
+            <div><h4>Les moins populaires</h4>
+              <ol>@for (c of d.certifications.moins_populaires; track c.id) {
+                <li><span class="badge outline">{{ c.code }}</span><span class="grow">{{ c.nom }}</span>
+                  <strong>{{ c.total_etudiants }}</strong></li>
+              } @empty { <li class="subtle">Aucune certification</li> }</ol>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card table-card">
+        <h3>Détail par certification</h3>
+        @if (!d.certifications.par_certification.length) {
+          <p class="subtle">Aucune certification dans le catalogue.</p>
+        } @else {
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Certification</th><th>Statut</th><th class="num">Inscrits</th><th class="num">Obtenues</th>
+              <th class="num">En cours</th><th class="num">Abandonnées</th><th class="num">Taux de réussite</th></tr></thead>
+            <tbody>@for (c of d.certifications.par_certification; track c.id) {
+              <tr><td><span class="badge royal">{{ c.code }}</span><strong>{{ c.nom }}</strong><span class="subtle"> · {{ c.fournisseur }}</span></td>
+                <td><span class="badge" [class]="c.est_active ? 'success' : 'error'">{{ c.est_active ? 'Active' : 'Inactive' }}</span></td>
+                <td class="num">{{ c.total_etudiants }}</td><td class="num">{{ c.obtenues }}</td>
+                <td class="num">{{ c.en_cours }}</td><td class="num">{{ c.abandonnees }}</td>
+                <td class="num"><span class="progress-mini"><span [style.width.%]="c.taux_reussite"></span></span>{{ c.taux_reussite | pct }}</td>
+              </tr>
+            }</tbody>
+          </table></div>
+        }
+      </div>
+    </section>
+
+    <section id="examens" class="anchor-section" aria-label="Réussite et échec aux examens">
+      <h2 class="section-title">Examens blancs — réussite & échec</h2>
+      <div class="stats">
+        <div class="stat appear"><span class="stat__icon success"><span class="material-symbols-rounded">verified</span></span>
+          <strong class="stat__value">{{ d.examens.etudiants_ayant_reussi_au_moins_un_examen | nr }}</strong>
+          <span class="stat__label">Étudiants ayant réussi au moins un examen</span></div>
+        <div class="stat appear"><span class="stat__icon rose"><span class="material-symbols-rounded">cancel</span></span>
+          <strong class="stat__value">{{ d.examens.etudiants_n_ayant_jamais_reussi | nr }}</strong>
+          <span class="stat__label">Étudiants n'ayant jamais réussi</span></div>
+        <div class="stat appear"><span class="stat__icon teal"><span class="material-symbols-rounded">trending_up</span></span>
+          <strong class="stat__value">{{ d.examens.taux_reussite_tentatives | pct }}</strong><span class="stat__label">Taux de réussite (tentatives)</span></div>
+        <div class="stat appear"><span class="stat__icon gold"><span class="material-symbols-rounded">trending_down</span></span>
+          <strong class="stat__value">{{ d.examens.taux_echec_tentatives | pct }}</strong><span class="stat__label">Taux d'échec (tentatives)</span></div>
+      </div>
+      <div class="chart-grid">
+        <div class="card"><app-donut-chart title="Tentatives terminées : réussis / non réussis" [items]="examOutcomeDonut()" /></div>
+        <div class="card exam-breakdown">
+          <h3>Scores & tentatives</h3>
+          <div class="kv-grid">
+            <div><span>Tentatives réussies</span><strong>{{ d.examens.tentatives_reussies | nr }}</strong></div>
+            <div><span>Tentatives non réussies</span><strong>{{ d.examens.tentatives_non_reussies | nr }}</strong></div>
+            <div><span>Étudiants ayant échoué au moins une fois</span><strong>{{ d.examens.etudiants_ayant_echoue_au_moins_un_examen | nr }}</strong></div>
+            <div><span>Étudiants en échec sans aucune réussite</span><strong>{{ d.examens.etudiants_ayant_echoue_sans_jamais_reussir | nr }}</strong></div>
+            <div><span>Score moyen</span><strong>{{ d.examens.moyenne_pourcentage | pct }}</strong></div>
+            <div><span>Score le plus élevé</span><strong>{{ d.examens.meilleur_pourcentage | pct }}</strong></div>
+            <div><span>Score le plus bas</span><strong>{{ d.examens.plus_bas_pourcentage | pct }}</strong></div>
+            <div><span>Seuils de réussite configurés</span><strong>{{ d.examens.notes_reussite_configurees.length ? (d.examens.notes_reussite_configurees.join(' %, ') + ' %') : '—' }}</strong></div>
+          </div>
+          <p class="subtle">{{ d.examens.base_evaluation }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="etudiants" class="anchor-section" aria-label="Statistiques des étudiants">
+      <h2 class="section-title">Étudiants</h2>
+      <div class="stats">
+        <div class="stat appear"><span class="stat__icon royal"><span class="material-symbols-rounded">school</span></span>
+          <strong class="stat__value">{{ d.etudiants.total_inscrits | nr }}</strong><span class="stat__label">Total inscrits</span></div>
+        <div class="stat appear"><span class="stat__icon success"><span class="material-symbols-rounded">workspace_premium</span></span>
+          <strong class="stat__value">{{ d.etudiants.avec_certification_obtenue | nr }}</strong><span class="stat__label">Avec au moins une certification obtenue</span></div>
+        <div class="stat appear"><span class="stat__icon rose"><span class="material-symbols-rounded">pending</span></span>
+          <strong class="stat__value">{{ d.etudiants.sans_certification_obtenue | nr }}</strong><span class="stat__label">Sans certification obtenue</span></div>
+        <div class="stat appear"><span class="stat__icon violet"><span class="material-symbols-rounded">route</span></span>
+          <strong class="stat__value">{{ d.etudiants.en_cours_de_certification | nr }}</strong><span class="stat__label">Poursuivent une certification</span></div>
+        <div class="stat appear"><span class="stat__icon teal"><span class="material-symbols-rounded">quiz</span></span>
+          <strong class="stat__value">{{ d.etudiants.avec_examen_termine | nr }}</strong><span class="stat__label">Avec examen terminé</span></div>
+        <div class="stat appear"><span class="stat__icon gold"><span class="material-symbols-rounded">outgoing_mail</span></span>
+          <strong class="stat__value">{{ d.etudiants.avec_demande_examen_en_attente | nr }}</strong><span class="stat__label">Avec demande d'examen en attente</span></div>
+      </div>
+
+      <div class="card table-card">
+        <div class="row-between table-head">
+          <h3>Tableau de performance des étudiants</h3>
+          <div class="controls">
+            <label class="search-field"><span class="material-symbols-rounded">search</span>
+              <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event)"
+                placeholder="Nom, email, filière…" aria-label="Rechercher un étudiant" />
+            </label>
+            <select [ngModel]="filter()" (ngModelChange)="filter.set($event)" aria-label="Filtrer les étudiants">
+              <option value="all">Tous</option>
+              <option value="obtenue">Avec certification obtenue</option>
+              <option value="en_cours">En cours</option>
+              <option value="aucune">Aucune certification</option>
+            </select>
+          </div>
+        </div>
+        @if (!students().length) {
+          <app-empty-state illustration="empty" title="Aucun étudiant trouvé"
+            [text]="d.etudiants.performance_table.length ? 'Modifiez votre recherche ou votre filtre.' : 'Aucun étudiant n\'est encore inscrit.'">
+            @if (d.etudiants.performance_table.length) {
+              <button mat-stroked-button type="button" (click)="q.set(''); filter.set('all')">Réinitialiser</button>
+            }
+          </app-empty-state>
+        } @else {
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr>
+              <th><button type="button" class="sort" (click)="setSort('full_name')">Étudiant <span class="material-symbols-rounded">{{ sortIcon('full_name') }}</span></button></th>
+              <th class="num"><button type="button" class="sort" (click)="setSort('certifications_obtenues')">Obtenues <span class="material-symbols-rounded">{{ sortIcon('certifications_obtenues') }}</span></button></th>
+              <th class="num"><button type="button" class="sort" (click)="setSort('certifications_en_cours')">En cours <span class="material-symbols-rounded">{{ sortIcon('certifications_en_cours') }}</span></button></th>
+              <th class="num"><button type="button" class="sort" (click)="setSort('progression_pourcentage')">Progression <span class="material-symbols-rounded">{{ sortIcon('progression_pourcentage') }}</span></button></th>
+              <th class="num"><button type="button" class="sort" (click)="setSort('examens_termines')">Examens <span class="material-symbols-rounded">{{ sortIcon('examens_termines') }}</span></button></th>
+              <th class="num"><button type="button" class="sort" (click)="setSort('moyenne_examens')">Moyenne <span class="material-symbols-rounded">{{ sortIcon('moyenne_examens') }}</span></button></th>
+            </tr></thead>
+            <tbody>@for (r of students(); track trackRow($index, r)) {
+              <tr><td><strong>{{ r.full_name }}</strong><span class="subtle"> · {{ r.email }}</span>
+                  @if (r.demande_examen_en_attente) { <span class="badge warning">Demande en attente</span> }</td>
+                <td class="num">{{ r.certifications_obtenues }}</td>
+                <td class="num">{{ r.certifications_en_cours }}</td>
+                <td class="num"><span class="progress-mini"><span [style.width.%]="r.progression_pourcentage"></span></span>{{ r.progression_pourcentage | pct }}</td>
+                <td class="num">{{ r.examens_termines }}</td>
+                <td class="num">{{ r.moyenne_examens | pct }}</td>
+              </tr>
+            }</tbody>
+          </table></div>
+        }
+      </div>
+
+      @if (d.etudiants.meilleures_progressions.length) {
+        <div class="card">
+          <h3>Meilleures progressions de certification</h3>
+          <ol class="podium">
+            @for (s of d.etudiants.meilleures_progressions; track s.id; let i = $index) {
+              <li><span class="rank" [class]="i === 0 ? 'gold' : ''">{{ i + 1 }}</span>
+                <span class="grow"><strong>{{ s.full_name }}</strong><span class="subtle"> · {{ s.certifications_obtenues }}/{{ s.total_certifications }} certification(s) obtenue(s)</span></span>
+                <span class="badge success">{{ s.progression_pourcentage | pct }}</span></li>
+            }
+          </ol>
+        </div>
+      }
+    </section>
+
+    <section id="demandes" class="anchor-section" aria-label="Statistiques des demandes">
+      <h2 class="section-title">Demandes</h2>
+      <div class="chart-grid">
+        <div class="card"><app-donut-chart title="Demandes d'examen par statut" [items]="requestExamDonut()" />
+          <div class="mini-stats">
+            <span><strong>{{ d.demandes.examens.en_attente }}</strong> en attente</span>
+            <span><strong>{{ d.demandes.examens.acceptee }}</strong> acceptées</span>
+            <span><strong>{{ d.demandes.examens.refusee }}</strong> refusées</span>
+          </div>
+          <a mat-button routerLink="/admin/demandes">Gérer les demandes d'examen</a>
+        </div>
+        <div class="card"><app-donut-chart title="Parcours / demandes de certification par statut" [items]="requestCertDonut()" />
+          <div class="mini-stats">
+            <span><strong>{{ d.demandes.certifications.en_attente }}</strong> en cours</span>
+            <span><strong>{{ d.demandes.certifications.acceptee }}</strong> obtenues</span>
+            <span><strong>{{ d.demandes.certifications.refusee }}</strong> abandonnées</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="methodologie" class="card notes">
+      <h3>Notes méthodologiques</h3>
+      <ul>@for (note of d.limitations; track note) { <li>{{ note }}</li> }</ul>
+    </section>
+  }
+</div>
