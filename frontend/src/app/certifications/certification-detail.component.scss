@@ -13,7 +13,7 @@
 .badge.big { font-size: var(--fs-sm); padding: 7px 12px; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-5); align-items: start; }
-.main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; min-width: 0; }
+.main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; min-width: 0; scroll-margin-top: calc(var(--topbar-h) + 16px); }
 .tab { padding: var(--sp-5); display: grid; gap: var(--sp-5); max-width: 78ch; animation: appear 260ms var(--ease) both; }
 .tab section { display: grid; gap: 8px; }
 .lead { font-size: var(--fs-lg); line-height: 1.6; }

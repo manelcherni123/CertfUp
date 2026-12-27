@@ -35,6 +35,9 @@
             <a mat-stroked-button [routerLink]="['/admin/certifications']" [queryParams]="{ modifier: c.id }"><span class="material-symbols-rounded">edit</span>Modifier la fiche</a>
             <a mat-stroked-button [routerLink]="['/admin/certifications', c.id, 'programme']"><span class="material-symbols-rounded">account_tree</span>Programme</a>
           }
+          <button mat-stroked-button type="button" class="open-discussion" (click)="openDiscussion(tabsPanel)">
+            <span class="material-symbols-rounded" aria-hidden="true">forum</span>Discussion
+          </button>
           @if (c.source_url) {
             <a mat-button [href]="c.source_url" target="_blank" rel="noopener"><span class="material-symbols-rounded">open_in_new</span>Source officielle</a>
           }
@@ -43,8 +46,8 @@
     </section>
 
     <div class="layout">
-      <div class="main">
-        <mat-tab-group animationDuration="220ms" mat-stretch-tabs="false" class="tabs">
+      <div class="main" #tabsPanel>
+        <mat-tab-group animationDuration="220ms" mat-stretch-tabs="false" class="tabs" [(selectedIndex)]="tabIndex">
           <mat-tab label="Description">
             <div class="tab">
               <section>
@@ -154,6 +157,12 @@
               </ul>
               @if (!c.ressources.length && !c.provider_url) { <p class="nr">Non renseigné</p> }
             </div>
+          </mat-tab>
+
+          <mat-tab label="Discussion">
+            <ng-template matTabContent>
+              <app-discussion [certificationId]="c.id" [certificationName]="c.nom" />
+            </ng-template>
           </mat-tab>
         </mat-tab-group>
       </div>

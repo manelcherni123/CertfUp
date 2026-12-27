@@ -30,6 +30,9 @@ import {
   StatutTache,
   Tache,
   Tentative,
+  FilDiscussion,
+  MessageDiscussion,
+  
 } from '../models/models';
 
 const API = environment.apiUrl;
@@ -265,5 +268,19 @@ export class ExamRequestsService {
   }
   create(payload: { certification_id: number; date_souhaitee?: string | null; informations_complementaires?: string }): Observable<DemandeExamen> {
     return this.http.post<DemandeExamen>(`${API}/me/demandes-examen/`, payload);
+  }
+}
+// ------------------------------------------------------------------ discussion
+@Injectable({ providedIn: 'root' })
+export class DiscussionService {
+  private http = inject(HttpClient);
+  /** Brouillons non envoyés, conservés quand on change d'onglet (mémoire seulement). */
+  readonly drafts = new Map<string, string>();
+
+  messages(certificationId: number, avant?: number): Observable<FilDiscussion> {
+    return this.http.get<FilDiscussion>(`${API}/certifications/${certificationId}/messages/`, { params: params({ avant }) });
+  }
+  publish(certificationId: number, contenu: string, reponseA: number | null = null): Observable<MessageDiscussion> {
+    return this.http.post<MessageDiscussion>(`${API}/certifications/${certificationId}/messages/`, { contenu, reponse_a: reponseA });
   }
 }

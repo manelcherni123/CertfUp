@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "recommendations",
     "revision_plans",
     "exam_requests",
+    "discussions"
 ]
 
 MIDDLEWARE = [

@@ -465,3 +465,14 @@ export interface ExtractionProgramme {
   source_url: string | null;
   errors: string[];
 }
+// Espace d'échange (F25)
+export interface MessageDiscussion {
+  id: number;
+  certification: number;
+  contenu: string;
+  citation: { id: number; nom: string; extrait: string } | null;
+  auteur: { id: number; nom: string; role: Role; role_label: string };
+  est_moi: boolean;
+  date_publication: string;
+}
+export interface FilDiscussion { a_plus: boolean; results: MessageDiscussion[] }
