@@ -46,14 +46,11 @@ INSTALLED_APPS = [
     "recommendations",
     "revision_plans",
     "exam_requests",
-<<<<<<< HEAD
-    "discussions"
-=======
+    "discussions",
     "results",
     "notifications",
     "dashboard",
     "chatbot",
->>>>>>> origin/main
 ]
 
 MIDDLEWARE = [
