@@ -85,3 +85,21 @@ def test_requests_are_private(api, student, certification, enrolled):
 def test_admin_forbidden(api, admin):
     api.force_authenticate(user=admin)
     assert api.get(URL).status_code == 403
+
+
+def test_filter_requests_by_statut(api, student, admin, certification, enrolled):
+    api.force_authenticate(user=student)
+    created = api.post(URL, {"certification_id": certification.id}, format="json").data
+    DemandeExamen.objects.filter(pk=created["id"]).update(statut="en_attente")
+
+    student_list = api.get(URL, {"statut": "en_attente"}).data
+    assert [d["id"] for d in student_list["results"]] == [created["id"]]
+    assert api.get(URL, {"statut": "soumise"}).data["results"] == []
+
+    api.force_authenticate(user=admin)
+    admin_url = "/api/v1/admin/demandes-examen/"
+    admin_list = api.get(admin_url, {"statut": "en_attente"}).data
+    assert admin_list["count"] == 1
+    assert [d["id"] for d in admin_list["results"]] == [created["id"]]
+    assert api.get(admin_url, {"statut": "refusee"}).data["results"] == []
+    assert api.get(admin_url).data["count"] == 1
