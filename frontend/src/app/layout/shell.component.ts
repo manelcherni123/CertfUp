@@ -8,8 +8,8 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, Ro
 import { filter } from 'rxjs';
 
 import { ChatbotComponent } from '../chatbot/chatbot.component';
-import { Notification } from '../core/models/models';
-import { FavoritesService, NotificationsService } from '../core/services/api.services';
+import { CanalDiscussion, Notification } from '../core/models/models';
+import { DiscussionService, FavoritesService, NotificationsService } from '../core/services/api.services';
 import { AuthService } from '../core/services/auth.service';
 import { DialogService } from '../core/services/dialog.service';
 import { ThemeService } from '../core/services/theme.service';
@@ -39,6 +39,7 @@ export class ShellComponent {
   readonly theme = inject(ThemeService);
   private favorites = inject(FavoritesService);
   readonly notifications = inject(NotificationsService);
+  private discussions = inject(DiscussionService);
   private dialog = inject(DialogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -51,6 +52,10 @@ export class ShellComponent {
   readonly previewLoading = signal(false);
   readonly previewError = signal('');
   readonly previewNotifications = computed(() => this.preview().slice(0, 6));
+  readonly channels = signal<CanalDiscussion[]>([]);
+  readonly channelsLoading = signal(false);
+  readonly channelsError = signal('');
+  readonly previewChannels = computed(() => this.channels().slice(0, 6));
   readonly icons = NOTIFICATION_ICONS;
   readonly tones = NOTIFICATION_TONES;
   search = '';
@@ -122,6 +127,27 @@ export class ShellComponent {
       this.notifications.markRead(n.id).subscribe({ error: () => undefined });
     }
     this.dialog.open(NotificationDetailComponent, n, { width: '520px' });
+  }
+
+  loadChannelsPreview(): void {
+    this.channelsLoading.set(true);
+    this.channelsError.set('');
+    this.discussions.channels().subscribe({
+      next: (r) => { this.channels.set(r.results); this.channelsLoading.set(false); },
+      error: (e) => { this.channelsError.set(apiError(e, 'Chargement des discussions impossible.')); this.channelsLoading.set(false); },
+    });
+  }
+
+  openChannel(c: CanalDiscussion, trigger: MatMenuTrigger): void {
+    trigger.closeMenu();
+    this.router.navigate(['/certifications', c.certification.id], { queryParams: { tab: 'discussion' } });
+  }
+
+  channelPreview(c: CanalDiscussion): string {
+    const m = c.last_message;
+    if (!m) return 'Aucun message pour le moment.';
+    const who = m.est_moi ? 'Vous' : m.auteur_nom;
+    return `${who} : ${m.contenu}`;
   }
 
   private readCollapsed(): boolean {

@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 
 import { CertificationDetail } from '../core/models/models';
 import { CatalogService } from '../core/services/api.services';
@@ -34,6 +36,8 @@ const PROVENANCE: Record<string, { label: string; tone: string }> = {
 export class CertificationDetailComponent {
   private catalog = inject(CatalogService);
   private dialog = inject(DialogService);
+  private route = inject(ActivatedRoute);
+  private injector = inject(Injector);
   readonly auth = inject(AuthService);
   readonly id = input.required<string>();
 
@@ -41,17 +45,37 @@ export class CertificationDetailComponent {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly tabIndex = signal(0);
+  private readonly tabsPanel = viewChild<ElementRef<HTMLElement>>('tabsPanel');
 
   readonly totalPoints = computed(() => (this.cert()?.programme ?? []).reduce((s, m) => s + m.chapitres.length, 0));
   readonly prov = (field: string) => PROVENANCE[this.cert()?.provenance?.[field] ?? ''] ?? null;
 
-  ngOnInit(): void { this.load(); }
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(
+        map(([params, query]) => ({ id: Number(params.get('id')), discussion: query.get('tab') === 'discussion' })),
+        distinctUntilChanged((a, b) => a.id === b.id && a.discussion === b.discussion),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe(({ id, discussion }) => {
+        this.tabIndex.set(discussion ? 6 : 0);
+        this.load(id, discussion);
+      });
+  }
 
-  load(): void {
+  load(id: number = Number(this.id()), scrollToDiscussion = false): void {
     this.loading.set(true);
     this.error.set('');
-    this.catalog.detail(Number(this.id())).subscribe({
-      next: (c) => { this.cert.set(c); this.loading.set(false); },
+    this.catalog.detail(id).subscribe({
+      next: (c) => {
+        this.cert.set(c);
+        this.loading.set(false);
+        if (scrollToDiscussion) {
+          afterNextRender(() => this.tabsPanel()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            { injector: this.injector });
+        }
+      },
       error: (e) => { this.error.set(apiError(e)); this.loading.set(false); },
     });
   }

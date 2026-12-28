@@ -720,3 +720,7 @@ export interface MessageDiscussion {
   date_publication: string;
 }
 export interface FilDiscussion { a_plus: boolean; results: MessageDiscussion[] }
+export interface CanalDiscussion {
+  certification: { id: number; nom: string; code: string; fournisseur: string; domaine: string };
+  last_message: { id: number; contenu: string; auteur_nom: string; est_moi: boolean; date_publication: string } | null;
+}

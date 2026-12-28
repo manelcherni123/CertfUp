@@ -72,6 +72,42 @@
         <input id="topsearch" name="q" [(ngModel)]="search" placeholder="Rechercher une certification, un code…" autocomplete="off" />
       </form>
 
+      <button type="button" class="bell-btn" [matMenuTriggerFor]="msgMenu" #msgTrigger="matMenuTrigger"
+        (menuOpened)="loadChannelsPreview()"
+        matTooltip="Messages" aria-label="Messages" [attr.aria-expanded]="msgTrigger.menuOpen">
+        <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+      </button>
+
+      <mat-menu #msgMenu="matMenu" xPosition="before" class="notif-menu">
+        <div class="notif-menu__head" (click)="$event.stopPropagation()">
+          <strong>Messages</strong>
+        </div>
+        <div class="notif-menu__list">
+          @if (channelsLoading()) {
+            <div class="notif-menu__state"><span class="btn-spinner"></span>Chargement…</div>
+          } @else if (channelsError()) {
+            <div class="notif-menu__state error">{{ channelsError() }}</div>
+          } @else if (!previewChannels().length) {
+            <div class="notif-menu__state">Aucune discussion pour le moment.</div>
+          } @else {
+            @for (c of previewChannels(); track c.certification.id) {
+              <button mat-menu-item type="button" class="notif-menu__item" (click)="openChannel(c, msgTrigger)">
+                <span class="notif-menu__icon teal">
+                  <span class="material-symbols-rounded">forum</span>
+                </span>
+                <span class="notif-menu__body">
+                  <strong>{{ c.certification.nom }}</strong>
+                  <span class="notif-menu__msg">{{ channelPreview(c) }}</span>
+                  @if (c.last_message) {
+                    <span class="notif-menu__meta">{{ c.last_message.date_publication | frDate: 'time' }}</span>
+                  }
+                </span>
+              </button>
+            }
+          }
+        </div>
+      </mat-menu>
+
       <button type="button" class="bell-btn" [matMenuTriggerFor]="notifMenu" #notifTrigger="matMenuTrigger"
         (menuOpened)="loadNotificationPreview()"
         [matTooltip]="(notifications.unreadCount() ?? 0) + ' notification(s) non lue(s)'"

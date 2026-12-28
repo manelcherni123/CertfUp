@@ -15,7 +15,6 @@ import { DOMAINES, apiError } from '../core/utils/format';
 import { CertCardComponent } from '../shared/components/cert-card.component';
 import { EmptyStateComponent } from '../shared/components/empty-state.component';
 import { SkeletonCardsComponent } from '../shared/components/skeleton-cards.component';
-import { DiscussionComponent } from '../discussions/discussion.component';
 const PAGE_SIZE = 12;
 
 @Component({

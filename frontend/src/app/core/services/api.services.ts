@@ -42,7 +42,7 @@ import {
   Tentative,
   FilDiscussion,
   MessageDiscussion,
-  
+  CanalDiscussion,
 } from '../models/models';
 
 const API = environment.apiUrl;
@@ -389,5 +389,8 @@ export class DiscussionService {
   }
   publish(certificationId: number, contenu: string, reponseA: number | null = null): Observable<MessageDiscussion> {
     return this.http.post<MessageDiscussion>(`${API}/certifications/${certificationId}/messages/`, { contenu, reponse_a: reponseA });
+  }
+  channels(): Observable<{ results: CanalDiscussion[] }> {
+    return this.http.get<{ results: CanalDiscussion[] }>(`${API}/me/discussions/`);
   }
 }

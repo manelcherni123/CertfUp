@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from .permissions import IsStudentOrAdminRole
 from .serializers import MessageSerializer
-from .services import certification_accessible, derniers_messages
+from .services import certification_accessible, derniers_messages, mes_canaux
 
 
 class MessagesCertificationView(APIView):
@@ -34,3 +34,12 @@ class MessagesCertificationView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(auteur=request.user, certification=certification)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class MesCanauxView(APIView):
+    """Liste des canaux de discussion de l'utilisateur (dernier message par certification)."""
+
+    permission_classes = [IsAuthenticated, IsStudentOrAdminRole]
+
+    def get(self, request):
+        return Response({"results": mes_canaux(request.user)})
