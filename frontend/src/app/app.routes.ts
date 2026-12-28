@@ -18,7 +18,7 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'tableau-de-bord', title: 'Tableau de bord — Certi-Up', data: { title: 'Tableau de bord' },
+      { path: 'tableau-de-bord', canActivate: [studentGuard], title: 'Tableau de bord — Certi-Up', data: { title: 'Tableau de bord' },
         loadComponent: () => import('./dashboard/dashboard.component').then((m) => m.DashboardComponent) },
       { path: 'notifications', title: 'Notifications — Certi-Up', data: { title: 'Notifications' },
         loadComponent: () => import('./notifications/notifications.component').then((m) => m.NotificationsComponent) },

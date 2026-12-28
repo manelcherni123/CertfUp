@@ -10,6 +10,7 @@ import { CatalogService } from '../core/services/api.services';
 import { AuthService } from '../core/services/auth.service';
 import { DialogService } from '../core/services/dialog.service';
 import { apiError } from '../core/utils/format';
+import { DiscussionComponent } from '../discussions/discussion.component';
 import { StartCertificationDialogComponent } from '../learning-path/start-certification-dialog.component';
 import { CertVisualComponent } from '../shared/components/cert-visual.component';
 import { EmptyStateComponent } from '../shared/components/empty-state.component';
@@ -26,7 +27,7 @@ const PROVENANCE: Record<string, { label: string; tone: string }> = {
   selector: 'app-certification-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatTabsModule, MatExpansionModule, MatTooltipModule, CertVisualComponent, FavoriteButtonComponent,
-    EmptyStateComponent, NrPipe, MinutesPipe, AmountPipe, YesNoPipe, FrDatePipe],
+    EmptyStateComponent, DiscussionComponent, NrPipe, MinutesPipe, AmountPipe, YesNoPipe, FrDatePipe],
   templateUrl: './certification-detail.component.html',
   styleUrl: './certification-detail.component.scss',
 })
@@ -39,6 +40,7 @@ export class CertificationDetailComponent {
   readonly cert = signal<CertificationDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly tabIndex = signal(0);
 
   readonly totalPoints = computed(() => (this.cert()?.programme ?? []).reduce((s, m) => s + m.chapitres.length, 0));
   readonly prov = (field: string) => PROVENANCE[this.cert()?.provenance?.[field] ?? ''] ?? null;
@@ -59,6 +61,12 @@ export class CertificationDetailComponent {
     if (!c) return;
     this.dialog.open(StartCertificationDialogComponent, { certificationId: c.id }, { width: '720px' })
       .afterClosed().subscribe(() => this.load());
+  }
+
+  /** « Discussion » est le dernier onglet : le bouton évite de faire défiler la barre. */
+  openDiscussion(panel: HTMLElement): void {
+    this.tabIndex.set(6);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   host(url: string | null): string {

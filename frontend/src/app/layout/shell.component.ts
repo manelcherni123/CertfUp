@@ -71,7 +71,6 @@ export class ShellComponent {
       badge: () => this.notifications.unreadCount(), badgeLabel: 'notifications non lues' },
   ];
   private readonly adminNav: NavItem[] = [
-    { label: 'Tableau de bord', icon: 'dashboard', link: '/tableau-de-bord', exact: true },
     { label: 'Accueil', icon: 'space_dashboard', link: '/admin', exact: true },
     { label: 'Certifications', icon: 'workspace_premium', link: '/admin/certifications' },
     { label: 'Examens blancs', icon: 'quiz', link: '/admin/examens-blancs' },
